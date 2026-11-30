@@ -74,6 +74,7 @@ export interface RestockRow extends ProductBrief {
   sold: number;
   views: number;
   score: number;
+  categoryId: string;
   outOfStockSince: number | null;
   daysOut: number | null;
 }
@@ -96,8 +97,8 @@ export function outOfStockDemand(sort: RestockSort): RestockRow[] {
   const sold = soldQuantities(RESTOCK_SOLD_DAYS);
   const views = productViewCounts(VIEWS_DAYS);
   const products = getDb()
-    .prepare("SELECT id, title, price, out_of_stock_since AS since FROM products WHERE in_stock = 0")
-    .all() as Array<ProductBrief & { since: number | null }>;
+    .prepare("SELECT id, title, price, category_id AS categoryId, out_of_stock_since AS since FROM products WHERE in_stock = 0")
+    .all() as Array<ProductBrief & { categoryId: string; since: number | null }>;
 
   const now = Date.now();
   const rows = products.map(({ since, ...product }) => {
