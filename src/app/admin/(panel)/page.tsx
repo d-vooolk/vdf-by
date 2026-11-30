@@ -143,6 +143,11 @@ export default function DashboardPage() {
         <Panel
           title="Что заказать у поставщика"
           note={`Товары без наличия, на которые есть спрос: ждут в листе ожидания, покупали за ${RESTOCK_SOLD_DAYS} дней, смотрели за ${VIEWS_DAYS} дней`}
+          actions={
+            <Link href="/admin/restock/" className="btn-secondary whitespace-nowrap px-3 py-1 text-xs">
+              Посмотреть все
+            </Link>
+          }
         >
           {restock.length ? (
             <DataTable

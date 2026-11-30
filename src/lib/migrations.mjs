@@ -870,6 +870,7 @@ export const MIGRATIONS = [
   `
     ALTER TABLE orders ADD COLUMN source TEXT;
   `,
+  trackOutOfStockSince,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;
@@ -1027,6 +1028,53 @@ function deriveSideWeights(db) {
     }
     const data = JSON.stringify(product);
     if (data !== row.data) write.run(data, row.id);
+  }
+}
+
+const NOW_MS = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
+
+function trackOutOfStockSince(db) {
+  db.exec(`
+    ALTER TABLE products ADD COLUMN out_of_stock_since INTEGER;
+
+    CREATE TRIGGER products_stock_out AFTER UPDATE OF in_stock ON products
+      WHEN NEW.in_stock = 0 AND OLD.in_stock != 0
+    BEGIN
+      UPDATE products SET out_of_stock_since = ${NOW_MS} WHERE rowid = NEW.rowid;
+    END;
+
+    CREATE TRIGGER products_stock_back AFTER UPDATE OF in_stock ON products
+      WHEN NEW.in_stock != 0 AND NEW.out_of_stock_since IS NOT NULL
+    BEGIN
+      UPDATE products SET out_of_stock_since = NULL WHERE rowid = NEW.rowid;
+    END;
+
+    CREATE TRIGGER products_stock_out_on_insert AFTER INSERT ON products
+      WHEN NEW.in_stock = 0 AND NEW.out_of_stock_since IS NULL
+    BEGIN
+      UPDATE products SET out_of_stock_since = ${NOW_MS} WHERE rowid = NEW.rowid;
+    END;
+  `);
+
+  const lastSale = new Map();
+  const orders = db.prepare("SELECT created_at, items FROM orders WHERE status != 'cancelled'").all();
+  for (const order of orders) {
+    let items;
+    try {
+      items = JSON.parse(order.items);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      const productId = String(item?.key ?? "").split("|")[0];
+      if (productId && (lastSale.get(productId) ?? 0) < order.created_at) lastSale.set(productId, order.created_at);
+    }
+  }
+
+  const write = db.prepare("UPDATE products SET out_of_stock_since = ? WHERE id = ?");
+  for (const product of db.prepare("SELECT id, updated_at FROM products WHERE in_stock = 0").all()) {
+    write.run(lastSale.get(product.id) ?? product.updated_at, product.id);
   }
 }
 

@@ -73,12 +73,19 @@ export interface RestockRow extends ProductBrief {
   waiting: number;
   sold: number;
   views: number;
+  score: number;
+  outOfStockSince: number | null;
+  daysOut: number | null;
 }
 
 export const RESTOCK_SOLD_DAYS = 90;
 export const VIEWS_DAYS = 30;
 
-export function restockCandidates(limit = 10): RestockRow[] {
+export type RestockSort = "popular" | "recent";
+
+const bySince = (a: RestockRow, b: RestockRow) => (b.outOfStockSince ?? 0) - (a.outOfStockSince ?? 0);
+
+export function outOfStockDemand(sort: RestockSort): RestockRow[] {
   const waiting = new Map(
     (
       getDb()
@@ -88,17 +95,29 @@ export function restockCandidates(limit = 10): RestockRow[] {
   );
   const sold = soldQuantities(RESTOCK_SOLD_DAYS);
   const views = productViewCounts(VIEWS_DAYS);
-  const score = (row: RestockRow) => row.waiting * 20 + row.sold * 5 + row.views;
+  const products = getDb()
+    .prepare("SELECT id, title, price, out_of_stock_since AS since FROM products WHERE in_stock = 0")
+    .all() as Array<ProductBrief & { since: number | null }>;
 
-  return productsByStock(false)
-    .map((product) => ({
+  const now = Date.now();
+  const rows = products.map(({ since, ...product }) => {
+    const row = {
       ...product,
       waiting: waiting.get(product.id) ?? 0,
       sold: sold.get(product.id) ?? 0,
       views: views.get(product.id) ?? 0,
-    }))
-    .filter((row) => score(row) > 0)
-    .sort((a, b) => score(b) - score(a))
+      outOfStockSince: since,
+      daysOut: since ? Math.floor((now - since) / DAY_MS) : null,
+    };
+    return { ...row, score: row.waiting * 20 + row.sold * 5 + row.views };
+  });
+
+  return rows.sort(sort === "recent" ? bySince : (a, b) => b.score - a.score || bySince(a, b));
+}
+
+export function restockCandidates(limit = 10): RestockRow[] {
+  return outOfStockDemand("popular")
+    .filter((row) => row.score > 0)
     .slice(0, limit);
 }
 
