@@ -152,9 +152,14 @@ export function outOfStockDemand(sort: RestockSort): RestockRow[] {
     }
     const group = optionGroups[index];
     const pair = sideValues(group)?.pair;
+    const emptyValues = group.values.filter((value) => value !== pair && !stockedByQty(value.stockQty));
+    if (emptyValues.length === 0) continue;
+    if (emptyValues.length === group.values.length - (pair ? 1 : 0)) {
+      push(product, null, sold.get(product.id) ?? 0, product.since);
+      continue;
+    }
     const pairSold = pair ? (sold.get(`${product.id}|${pair.id}`) ?? 0) : 0;
-    for (const value of group.values) {
-      if (value === pair || stockedByQty(value.stockQty)) continue;
+    for (const value of emptyValues) {
       const key = `${product.id}|${value.id}`;
       let since = product.inStock ? null : product.since;
       if (since === null) {
