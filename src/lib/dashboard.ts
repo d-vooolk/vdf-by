@@ -2,6 +2,9 @@ import { getDb } from "./db";
 import { sourceLabel, UNKNOWN_SOURCE_LABEL } from "./order-source";
 import type { OrderItem } from "./order-types";
 import { productViewCounts } from "./product-views";
+import type { OptionValue, Product } from "./schema";
+import { sideValues } from "./side-options";
+import { countedOptionGroupIndex, stockedByQty } from "./variant";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,6 +46,12 @@ export function checkStats(days = 30): CheckStats {
   };
 }
 
+function optionKeys(itemKey: string): string[] {
+  const [productId, ...options] = itemKey.split("|");
+  if (!productId) return [];
+  return [productId, ...options.map((option) => `${productId}|${option.slice(option.indexOf(":") + 1)}`)];
+}
+
 function soldQuantities(days: number): Map<string, number> {
   const rows = getDb()
     .prepare("SELECT items FROM orders WHERE created_at >= ? AND staff = 0 AND status != 'cancelled'")
@@ -50,11 +59,23 @@ function soldQuantities(days: number): Map<string, number> {
   const sold = new Map<string, number>();
   for (const row of rows) {
     for (const item of JSON.parse(row.items) as OrderItem[]) {
-      const productId = item.key.split("|")[0];
-      if (productId) sold.set(productId, (sold.get(productId) ?? 0) + item.qty);
+      for (const key of optionKeys(item.key)) sold.set(key, (sold.get(key) ?? 0) + item.qty);
     }
   }
   return sold;
+}
+
+function lastOptionSales(): Map<string, number> {
+  const rows = getDb()
+    .prepare("SELECT created_at, items FROM orders WHERE status != 'cancelled' ORDER BY created_at")
+    .all() as Array<{ created_at: number; items: string }>;
+  const last = new Map<string, number>();
+  for (const row of rows) {
+    for (const item of JSON.parse(row.items) as OrderItem[]) {
+      for (const key of optionKeys(item.key).slice(1)) last.set(key, row.created_at);
+    }
+  }
+  return last;
 }
 
 interface ProductBrief {
@@ -70,6 +91,8 @@ function productsByStock(inStock: boolean): ProductBrief[] {
 }
 
 export interface RestockRow extends ProductBrief {
+  key: string;
+  option: string | null;
   waiting: number;
   sold: number;
   views: number;
@@ -97,21 +120,51 @@ export function outOfStockDemand(sort: RestockSort): RestockRow[] {
   const sold = soldQuantities(RESTOCK_SOLD_DAYS);
   const views = productViewCounts(VIEWS_DAYS);
   const products = getDb()
-    .prepare("SELECT id, title, price, category_id AS categoryId, out_of_stock_since AS since FROM products WHERE in_stock = 0")
-    .all() as Array<ProductBrief & { categoryId: string; since: number | null }>;
+    .prepare("SELECT id, title, price, in_stock AS inStock, category_id AS categoryId, out_of_stock_since AS since, data FROM products")
+    .all() as Array<ProductBrief & { inStock: number; categoryId: string; since: number | null; data: string }>;
 
   const now = Date.now();
-  const rows = products.map(({ since, ...product }) => {
+  let lastSales: Map<string, number> | null = null;
+  const rows: RestockRow[] = [];
+  const push = (product: (typeof products)[number], option: OptionValue | null, soldQty: number, since: number | null) => {
     const row = {
-      ...product,
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      categoryId: product.categoryId,
+      key: option ? `${product.id}|${option.id}` : product.id,
+      option: option?.label ?? null,
       waiting: waiting.get(product.id) ?? 0,
-      sold: sold.get(product.id) ?? 0,
+      sold: soldQty,
       views: views.get(product.id) ?? 0,
       outOfStockSince: since,
       daysOut: since ? Math.floor((now - since) / DAY_MS) : null,
     };
-    return { ...row, score: row.waiting * 20 + row.sold * 5 + row.views };
-  });
+    rows.push({ ...row, score: row.waiting * 20 + row.sold * 5 + row.views });
+  };
+
+  for (const product of products) {
+    const optionGroups = (JSON.parse(product.data) as Partial<Product>).optionGroups ?? [];
+    const index = countedOptionGroupIndex({ optionGroups });
+    if (index === -1) {
+      if (!product.inStock) push(product, null, sold.get(product.id) ?? 0, product.since);
+      continue;
+    }
+    const group = optionGroups[index];
+    const pair = sideValues(group)?.pair;
+    const pairSold = pair ? (sold.get(`${product.id}|${pair.id}`) ?? 0) : 0;
+    for (const value of group.values) {
+      if (value === pair || stockedByQty(value.stockQty)) continue;
+      const key = `${product.id}|${value.id}`;
+      let since = product.inStock ? null : product.since;
+      if (since === null) {
+        lastSales ??= lastOptionSales();
+        const lastSale = Math.max(lastSales.get(key) ?? 0, pair ? (lastSales.get(`${product.id}|${pair.id}`) ?? 0) : 0);
+        since = lastSale || null;
+      }
+      push(product, value, (sold.get(key) ?? 0) + pairSold, since);
+    }
+  }
 
   return rows.sort(sort === "recent" ? bySince : (a, b) => b.score - a.score || bySince(a, b));
 }

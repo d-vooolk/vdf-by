@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AlertIcon, CartIcon, ChartIcon, PackageIcon, WalletIcon, WrenchIcon } from "@/components/icons";
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
 import { NeonBars, NeonDelta, NeonLine, NeonTile } from "@/components/admin/NeonDash";
+import { RestockTitle } from "@/components/admin/RestockTitle";
 import { DataTable, Empty, formatNumber, formatPercent, Panel } from "@/components/admin/SeoParts";
 import { StockBars } from "@/components/admin/StockBars";
 import { getSite } from "@/lib/catalog";
@@ -142,7 +143,7 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
           title="Что заказать у поставщика"
-          note={`Товары без наличия, на которые есть спрос: ждут в листе ожидания, покупали за ${RESTOCK_SOLD_DAYS} дней, смотрели за ${VIEWS_DAYS} дней`}
+          note={`Товары и закончившиеся стороны без наличия, на которые есть спрос: ждут в листе ожидания, покупали за ${RESTOCK_SOLD_DAYS} дней, смотрели за ${VIEWS_DAYS} дней`}
           actions={
             <Link href="/admin/restock/" className="btn-secondary whitespace-nowrap px-3 py-1 text-xs">
               Посмотреть все
@@ -153,7 +154,7 @@ export default function DashboardPage() {
             <DataTable
               headers={["Товар", "Ждут", "Продано", "Просмотры"]}
               rows={restock.map((row) => [
-                productLink(row.id, row.title),
+                <RestockTitle key={row.key} id={row.id} title={row.title} option={row.option} />,
                 row.waiting ? <span className="font-semibold text-red-700">{row.waiting}</span> : "—",
                 row.sold || "—",
                 formatNumber(row.views),

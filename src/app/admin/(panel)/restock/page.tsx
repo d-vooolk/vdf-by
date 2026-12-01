@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
+import { RestockTitle } from "@/components/admin/RestockTitle";
 import { DataTable, Empty, formatNumber, Panel } from "@/components/admin/SeoParts";
 import { listCategoriesBrief } from "@/lib/category-store";
 import { outOfStockDemand, RESTOCK_SOLD_DAYS, type RestockRow, type RestockSort, VIEWS_DAYS } from "@/lib/dashboard";
@@ -23,7 +24,7 @@ const VIEWS: Array<{ id: RestockView; label: string }> = [
 
 const PER_PAGE = 100;
 
-const NOTE = `Ждут — в листе ожидания; продано — за ${RESTOCK_SOLD_DAYS} дней; просмотры — за ${VIEWS_DAYS} дней. У товаров, закончившихся до появления этого списка, дата окончания восстановлена по последней продаже, а без продаж — по последней правке`;
+const NOTE = `Закончившаяся сторона или другая опция с остатком — отдельная строка, даже если вторая сторона есть; продажи пары засчитываются обеим сторонам, лист ожидания и просмотры — общие на товар. Ждут — в листе ожидания; продано — за ${RESTOCK_SOLD_DAYS} дней; просмотры — за ${VIEWS_DAYS} дней. Дата окончания стороны — по последней продаже этой стороны или пары. У товаров, закончившихся до появления этого списка, дата окончания восстановлена по последней продаже, а без продаж — по последней правке`;
 
 function restockHref(sort: RestockSort, view: RestockView, page = 1) {
   const params = new URLSearchParams();
@@ -46,9 +47,7 @@ function RestockTable({ rows }: { rows: RestockRow[] }) {
     <DataTable
       headers={["Товар", "Закончился", "Ждут", "Продано", "Просмотры"]}
       rows={rows.map((row) => [
-        <Link key={row.id} href={`/admin/products/${row.id}/`} className="text-brand-900 hover:underline">
-          {row.title}
-        </Link>,
+        <RestockTitle key={row.key} id={row.id} title={row.title} option={row.option} />,
         <span key="since" className="whitespace-nowrap">{formatSince(row)}</span>,
         row.waiting ? <span className="font-semibold text-red-700">{row.waiting}</span> : "—",
         row.sold || "—",
@@ -145,7 +144,7 @@ export default async function RestockPage({ searchParams }: PageProps) {
           <span className="tnum text-base font-medium text-brand-400">{rows.length}</span>
         </h1>
         <p className="mt-1 text-sm text-brand-500">
-          Спрос есть у {formatNumber(withDemand)} {plural(withDemand, "товара", "товаров", "товаров")}. Остаток
+          Спрос есть у {formatNumber(withDemand)} {plural(withDemand, "позиции", "позиций", "позиций")}. Остаток
           вписывается на странице{" "}
           <Link href="/admin/out-of-stock/" className="text-brand-900 underline">
             «Нет в наличии»
