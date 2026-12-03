@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AlertIcon, CartIcon, ChartIcon, PackageIcon, WalletIcon } from "@/components/icons";
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
 import { NeonBars, NeonDelta, NeonLine, NeonMonthsTile, NeonTile } from "@/components/admin/NeonDash";
-import { RestockTitle } from "@/components/admin/RestockTitle";
+import { RestockTable } from "@/components/admin/RestockTable";
 import { DataTable, Empty, formatNumber, formatPercent, Panel } from "@/components/admin/SeoParts";
 import { StockBars } from "@/components/admin/StockBars";
 import { getSite } from "@/lib/catalog";
@@ -153,15 +153,7 @@ export default function DashboardPage() {
           }
         >
           {restock.length ? (
-            <DataTable
-              headers={["Товар", "Ждут", "Продано", "Просмотры"]}
-              rows={restock.map((row) => [
-                <RestockTitle key={row.key} id={row.id} title={row.title} option={row.option} />,
-                row.waiting ? <span className="font-semibold text-red-700">{row.waiting}</span> : "—",
-                row.sold || "—",
-                formatNumber(row.views),
-              ])}
-            />
+            <RestockTable rows={restock} />
           ) : (
             <Empty>Спроса на товары без наличия не видно</Empty>
           )}

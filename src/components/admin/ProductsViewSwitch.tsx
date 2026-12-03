@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { setProductsViewAction } from "@/app/admin/product-actions";
 import { SpinnerIcon } from "@/components/icons";
@@ -14,28 +14,40 @@ export function ProductsViewSwitch({
   scope?: "products" | "frame-types";
 }) {
   const [pending, startTransition] = useTransition();
+  const [requested, setRequested] = useState<ProductsView | null>(null);
+
+  const choose = (next: ProductsView) => {
+    if (next === view) return;
+    setRequested(next);
+    startTransition(() => setProductsViewAction(next, scope));
+  };
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-      {pending && <SpinnerIcon className="h-4 w-4 shrink-0 animate-spin text-brand-500" />}
-      <div role="group" aria-label="Режим списка" className="flex min-w-0 flex-1 rounded-control border border-brand-200 p-0.5 sm:flex-none">
-        {PRODUCTS_VIEWS.map((entry) => (
+    <div role="group" aria-label="Режим списка" className="flex min-w-0 flex-1 rounded-control border border-brand-200 p-0.5 sm:flex-none">
+      {PRODUCTS_VIEWS.map((entry) => {
+        const active = entry.id === view;
+        const loading = pending && requested === entry.id;
+        return (
           <button
             key={entry.id}
             type="button"
-            aria-pressed={entry.id === view}
+            aria-pressed={active}
             disabled={pending}
-            onClick={() => startTransition(() => setProductsViewAction(entry.id, scope))}
-            className={`flex-1 rounded-control px-2 py-1.5 text-sm whitespace-nowrap sm:flex-none sm:px-3 ${
-              entry.id === view
-                ? "bg-brand-900 font-semibold text-white"
-                : "text-brand-600 hover:bg-brand-50"
+            onClick={() => choose(entry.id)}
+            className={`relative grid flex-1 place-items-center rounded-control px-2 py-1.5 text-sm whitespace-nowrap sm:flex-none sm:px-3 ${
+              active ? "bg-brand-900 text-white" : "text-brand-600 hover:bg-brand-50"
             }`}
           >
-            {entry.label}
+            <span aria-hidden className="invisible col-start-1 row-start-1 font-semibold">
+              {entry.label}
+            </span>
+            <span className={`col-start-1 row-start-1 ${active ? "font-semibold" : ""} ${loading ? "opacity-0" : ""}`}>
+              {entry.label}
+            </span>
+            {loading && <SpinnerIcon className="col-start-1 row-start-1 h-4 w-4 animate-spin" />}
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }

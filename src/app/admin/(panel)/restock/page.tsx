@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
-import { RestockTitle } from "@/components/admin/RestockTitle";
-import { DataTable, Empty, formatNumber, Panel } from "@/components/admin/SeoParts";
+import { RestockTable } from "@/components/admin/RestockTable";
+import { Empty, formatNumber, Panel } from "@/components/admin/SeoParts";
 import { listCategoriesBrief } from "@/lib/category-store";
 import { outOfStockDemand, RESTOCK_SOLD_DAYS, type RestockRow, type RestockSort, VIEWS_DAYS } from "@/lib/dashboard";
 import { frameCategories } from "@/lib/frame-category";
@@ -33,51 +33,6 @@ function restockHref(sort: RestockSort, view: RestockView, page = 1) {
   if (page > 1) params.set("page", String(page));
   const search = params.toString();
   return `/admin/restock/${search ? `?${search}` : ""}`;
-}
-
-function formatSince({ outOfStockSince: since, daysOut: days }: RestockRow) {
-  if (!since || days === null) return "—";
-  const date = new Date(since).toLocaleDateString("ru-RU", { timeZone: "Europe/Minsk" });
-  if (days < 1) return `${date}, сегодня`;
-  return `${date}, ${days} ${plural(days, "день", "дня", "дней")} назад`;
-}
-
-function RestockTable({ rows }: { rows: RestockRow[] }) {
-  return (
-    <>
-      <ul className="divide-y divide-brand-50 sm:hidden">
-        {rows.map((row) => (
-          <li key={row.key} className="px-4 py-2.5 text-sm">
-            <RestockTitle id={row.id} title={row.title} option={row.option} />
-            <p className="tnum mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-brand-500">
-              <span>{formatSince(row)}</span>
-              {row.waiting > 0 && <span className="font-semibold text-red-700">ждут {row.waiting}</span>}
-              {row.sold > 0 && <span>продано {row.sold}</span>}
-              {row.views > 0 && <span>просмотры {formatNumber(row.views)}</span>}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <div className="hidden sm:block">
-        <RestockDataTable rows={rows} />
-      </div>
-    </>
-  );
-}
-
-function RestockDataTable({ rows }: { rows: RestockRow[] }) {
-  return (
-    <DataTable
-      headers={["Товар", "Закончился", "Ждут", "Продано", "Просмотры"]}
-      rows={rows.map((row) => [
-        <RestockTitle key={row.key} id={row.id} title={row.title} option={row.option} />,
-        <span key="since" className="whitespace-nowrap">{formatSince(row)}</span>,
-        row.waiting ? <span className="font-semibold text-red-700">{row.waiting}</span> : "—",
-        row.sold || "—",
-        row.views ? formatNumber(row.views) : "—",
-      ])}
-    />
-  );
 }
 
 interface CategoryGroup {
@@ -201,7 +156,7 @@ export default async function RestockPage({ searchParams }: PageProps) {
                   {demand > 0 && <span className="text-xs text-brand-400">со спросом {formatNumber(demand)}</span>}
                 </summary>
                 <div className="border-t border-brand-100">
-                  <RestockTable rows={group.rows} />
+                  <RestockTable rows={group.rows} withSince />
                 </div>
               </details>
             );
@@ -210,7 +165,7 @@ export default async function RestockPage({ searchParams }: PageProps) {
       ) : (
         <>
           <Panel title={sortTitle} note={NOTE}>
-            <RestockTable rows={pageRows} />
+            <RestockTable rows={pageRows} withSince />
           </Panel>
 
           {pages > 1 && (

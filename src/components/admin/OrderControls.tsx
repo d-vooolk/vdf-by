@@ -13,7 +13,7 @@ import {
 import { Problems } from "@/components/admin/form-parts";
 import { CheckIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
+import { allowsOrderStatus, ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
 
 /**
  * Работа с заказом: статус и заметка менеджера.
@@ -29,6 +29,7 @@ interface OrderControlsProps {
   reviewSmsAt: number | null;
   readySmsAt: number | null;
   smsReady: boolean;
+  staff: boolean;
 }
 
 export function OrderControls({
@@ -38,6 +39,7 @@ export function OrderControls({
   reviewSmsAt: initialReviewSmsAt,
   readySmsAt: initialReadySmsAt,
   smsReady,
+  staff,
 }: OrderControlsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -117,7 +119,7 @@ export function OrderControls({
       </p>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {ORDER_STATUSES.map((entry) => (
+        {ORDER_STATUSES.filter((entry) => allowsOrderStatus(staff, entry.id) || entry.id === status).map((entry) => (
           <button
             key={entry.id}
             type="button"

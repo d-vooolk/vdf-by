@@ -185,6 +185,7 @@ export default async function OrderPage({ params }: PageProps) {
             reviewSmsAt={order.reviewSmsAt}
             readySmsAt={order.readySmsAt}
             smsReady={smsConfigured()}
+            staff={order.staff}
           />
 
           <OrderRsToggle orderId={order.id} rsAt={order.rsAt} cashNote={cashNote(order)} />

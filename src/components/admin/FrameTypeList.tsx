@@ -289,26 +289,24 @@ const FrameTypeRow = memo(function FrameTypeRow({
       <Link
         href={`/admin/frame-types/${row.type}/${categoryQuery}`}
         prefetch={false}
-        className="flex min-w-0 flex-1 basis-40 items-center gap-x-3 sm:basis-56 sm:gap-x-4"
+        className="flex min-w-0 flex-1 basis-40 items-baseline gap-x-3 sm:basis-56 sm:gap-x-4"
       >
         <span className="tnum w-14 shrink-0 text-base font-semibold text-brand-900 sm:w-16">{row.type}</span>
+        <span className="tnum shrink-0 text-sm whitespace-nowrap text-brand-500 sm:w-24">
+          {row.productCount} {row.productCount === 1 ? "товар" : "товаров"}
+        </span>
         {view === "standard" && (
-          <span className="tnum min-w-0 flex-1 truncate text-xs text-brand-500">
-            {row.sku} · {row.summary}
-          </span>
+          <span className="tnum min-w-0 flex-1 truncate text-xs text-brand-500">{row.summary}</span>
         )}
       </Link>
-      <FrameTypeStockField
-        categoryId={categoryId}
-        type={row.type}
-        initial={row.stockQty}
-        className="sm:order-last"
-      />
+      {!row.uniform && (
+        <span className="badge bg-amber-100 text-amber-900">у товаров разные значения</span>
+      )}
       <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 sm:contents">
         {view === "warehouse" && (
           <span
             title="Артикул"
-            className="tnum shrink-0 rounded-md bg-brand-100 px-2 py-1 text-xs font-medium text-brand-600"
+            className="tnum shrink-0 rounded-md bg-brand-100 px-2 py-1 text-xs font-medium text-brand-600 max-sm:hidden"
           >
             {row.sku}
           </span>
@@ -329,12 +327,12 @@ const FrameTypeRow = memo(function FrameTypeRow({
             mixed={row.storageMixed}
           />
         )}
-        <span className="tnum text-sm whitespace-nowrap text-brand-500 sm:w-24">
-          {row.productCount} {row.productCount === 1 ? "товар" : "товаров"}
-        </span>
-        {!row.uniform && (
-          <span className="badge bg-amber-100 text-amber-900">у товаров разные значения</span>
-        )}
+        <FrameTypeStockField
+          categoryId={categoryId}
+          type={row.type}
+          initial={row.stockQty}
+          className="sm:order-last"
+        />
       </div>
       <PrintLabelButton
         target={{ categoryId, type: row.type }}

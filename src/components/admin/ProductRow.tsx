@@ -247,7 +247,7 @@ export function ProductRow({
           event.preventDefault();
           commit();
         }}
-        className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:shrink-0"
+        className="flex min-w-0 flex-wrap items-end gap-2 sm:shrink-0"
       >
         {fields.map((field) => {
           if (field === "stockQty" && sideStock) {
@@ -261,7 +261,7 @@ export function ProductRow({
                 {SIDES.map((side) => (
                   <label
                     key={side}
-                    className="block min-w-0 flex-1 sm:flex-none"
+                    className="block shrink-0"
                     title={`Остаток ${side === "right" ? "правых" : "левых"} на складе. Пары считаются сами`}
                   >
                     <span className="block text-[10px] leading-tight text-brand-400">
@@ -285,7 +285,7 @@ export function ProductRow({
                         }
                       }}
                       aria-invalid={invalidSides.includes(side) || undefined}
-                      className="field tnum w-full py-1.5 text-right text-sm aria-invalid:border-red-400 sm:w-12"
+                      className="field tnum w-12 py-1.5 text-right text-sm aria-invalid:border-red-400"
                     />
                   </label>
                 ))}
@@ -304,7 +304,7 @@ export function ProductRow({
             field === "stockQty" ? "шт." : field === "storageCode" ? "" : currencySymbol;
           return (
             <Fragment key={field}>
-              <label className="block min-w-0 flex-1 sm:flex-none" title={titleOf(field)}>
+              <label className="block shrink-0" title={titleOf(field)}>
                 <span className="block text-[10px] leading-tight text-brand-400">
                   {FIELD_LABELS[field]}
                 </span>
@@ -325,7 +325,7 @@ export function ProductRow({
                       if (event.key === "Escape") reset(field);
                     }}
                     aria-invalid={invalid.includes(field) || undefined}
-                    className={`field tnum w-full py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 sm:w-24 ${
+                    className={`field tnum w-[4.5rem] py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 sm:w-24 ${
                       field === "storageCode" ? "" : "pr-7 text-right sm:pr-9"
                     }`}
                   />

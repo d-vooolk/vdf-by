@@ -6,7 +6,7 @@ import { createContext, useContext, useState, useTransition } from "react";
 import { setOrdersStatusAction } from "@/app/admin/order-actions";
 import { SpinnerIcon } from "@/components/icons";
 import { pluralize } from "@/lib/format";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
+import { orderStatusesFor, type OrderStatus } from "@/lib/order-types";
 
 interface OrderBulkState {
   selected: Set<number>;
@@ -73,7 +73,7 @@ export function OrderBulk({ ids, children }: { ids: number[]; children: React.Re
             aria-label="Новый статус"
             className="field py-1.5 text-sm"
           >
-            {ORDER_STATUSES.map((entry) => (
+            {orderStatusesFor(true).map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name}
               </option>

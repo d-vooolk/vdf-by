@@ -35,6 +35,16 @@ export function isOrderStatus(value: string): value is OrderStatus {
   return ORDER_STATUSES.some((status) => status.id === value);
 }
 
+const STAFF_ORDER_STATUSES: readonly OrderStatus[] = ["new", "done"];
+
+export function orderStatusesFor(staff: boolean): Array<(typeof ORDER_STATUSES)[number]> {
+  return staff ? ORDER_STATUSES.filter((status) => STAFF_ORDER_STATUSES.includes(status.id)) : [...ORDER_STATUSES];
+}
+
+export function allowsOrderStatus(staff: boolean, status: OrderStatus): boolean {
+  return !staff || STAFF_ORDER_STATUSES.includes(status);
+}
+
 export interface OrderItem {
   key: string;
   title: string;

@@ -43,9 +43,9 @@ export function FrameTypeStockField({
   };
 
   return (
-    <form onSubmit={save} className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <label className="flex items-center gap-2 text-xs text-brand-500">
-        Остаток
+    <form onSubmit={save} className={`flex flex-wrap items-center gap-1 ${pending ? "opacity-60" : ""} ${className}`}>
+      <label className="flex items-center gap-1.5 text-xs text-brand-500">
+        остаток
         <NumberInput
           value={value}
           onChange={(next) => {
@@ -54,11 +54,17 @@ export function FrameTypeStockField({
           }}
           placeholder="—"
           integer
-          className="field tnum w-16 py-1.5 text-sm sm:w-20"
+          className="field tnum w-14 py-1 text-sm sm:w-20"
         />
       </label>
-      <button type="submit" disabled={pending || !changed} className="btn-primary px-3 py-1.5 text-xs sm:px-5">
-        {pending ? "Сохраняем…" : "Сохранить"}
+      <button
+        type="submit"
+        disabled={pending || !changed}
+        title="Сохранить остаток"
+        aria-label={`Сохранить остаток типа ${type}`}
+        className="btn-primary px-2 py-1.5 disabled:opacity-30"
+      >
+        <CheckIcon className="h-4 w-4" />
       </button>
       {done && !changed && <CheckIcon className="h-4 w-4 text-green-700" />}
       {problem && <span className="text-xs text-red-700">{problem}</span>}

@@ -11,7 +11,7 @@ import { getSite } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { ORDERS_VIEW_COOKIE, parseOrdersView } from "@/lib/admin-prefs";
 import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
-import { ORDER_STATUSES, type Order } from "@/lib/order-types";
+import { ORDER_STATUSES, orderStatusesFor, type Order } from "@/lib/order-types";
 import { listOrders, orderStatusCounts } from "@/lib/orders";
 import { smsConfigured } from "@/lib/sms";
 
@@ -39,7 +39,7 @@ function boardOrder(order: Order): BoardOrder {
 
 function loadBoard(staff: boolean, query: string): { orders: BoardOrder[]; closedTotals: ClosedTotals } {
   const closed = (id: string) => id === "done" || id === "cancelled";
-  const orders = ORDER_STATUSES.flatMap((entry) =>
+  const orders = orderStatusesFor(staff).flatMap((entry) =>
     listOrders({
       status: entry.id,
       query,
@@ -208,7 +208,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
 
       {!board && (
         <div className="flex flex-wrap gap-2">
-          {ORDER_STATUSES.map((entry) =>
+          {orderStatusesFor(staff).map((entry) =>
             tab(entry.id, entry.name, counts[entry.id]),
           )}
         </div>
@@ -234,7 +234,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
       </form>
 
       {board ? (
-        <OrderBoard orders={board.orders} closedTotals={board.closedTotals} currencySymbol={site.currencySymbol} smsReady={smsConfigured()} />
+        <OrderBoard orders={board.orders} closedTotals={board.closedTotals} staff={staff} currencySymbol={site.currencySymbol} smsReady={smsConfigured()} />
       ) : rows.length === 0 ? (
         <p className="card p-10 text-center text-sm text-brand-400">
           {query || status ? "Ничего не нашлось." : staff ? "Заказов сотрудников пока нет." : "Заказов пока нет."}

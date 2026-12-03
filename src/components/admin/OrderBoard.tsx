@@ -8,7 +8,7 @@ import { notifyOrderReadyAction, setOrderStatusAction } from "@/app/admin/order-
 import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
 import { SpinnerIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/format";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
+import { allowsOrderStatus, ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
 
 export interface BoardOrder {
   id: number;
@@ -111,12 +111,16 @@ export function OrderBoard({
   closedTotals: initialClosedTotals,
   currencySymbol,
   smsReady,
+  staff,
 }: {
   orders: BoardOrder[];
   closedTotals: ClosedTotals;
   currencySymbol: string;
   smsReady: boolean;
+  staff: boolean;
 }) {
+  const columns = COLUMNS.filter((column) => allowsOrderStatus(staff, column.id));
+  const closedColumns = CLOSED.filter((zone) => allowsOrderStatus(staff, zone.id));
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [orders, setOrders] = useState(initialOrders);
@@ -429,7 +433,7 @@ export function OrderBoard({
 
       <div ref={scroller} className="-mx-3 overflow-x-auto px-3 pb-3 sm:mx-0 sm:px-0">
         <div className="flex min-w-max items-stretch gap-3">
-          {COLUMNS.map((column) => {
+          {columns.map((column) => {
             const items = orders.filter((order) => order.status === column.id);
             const over = drag?.target === column.id && drag.order.status !== column.id;
             return (
@@ -460,7 +464,7 @@ export function OrderBoard({
             );
           })}
 
-          {CLOSED.map((zone) => {
+          {closedColumns.map((zone) => {
             const flash = closedFlash[zone.id];
             return (
               <section

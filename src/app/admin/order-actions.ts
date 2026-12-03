@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { invalidateCatalog } from "@/lib/catalog";
-import { isOrderStatus } from "@/lib/order-types";
+import { allowsOrderStatus, isOrderStatus } from "@/lib/order-types";
 import { syncCrm } from "@/lib/crm-sync";
 import { findOrderVariants, type OrderVariantOption } from "@/lib/order-catalog";
 import {
@@ -44,6 +44,10 @@ export async function setOrderStatusAction(
 ): Promise<FormState> {
   await requireAdmin();
   if (!isOrderStatus(status)) return fail(["Неизвестный статус"]);
+  const order = getOrder(Number(id));
+  if (order && !allowsOrderStatus(order.staff, status)) {
+    return fail(["У заказов сотрудников только статусы «Новый» и «Выполнен»"]);
+  }
 
   const moved = setOrderStatus(id, status);
   if (moved.length) {
@@ -64,6 +68,9 @@ export async function setOrdersStatusAction(
   if (!Array.isArray(ids)) return fail(["Не выбраны заказы"]);
   const orderIds = [...new Set(ids.map(Number).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 500);
   if (!orderIds.length) return fail(["Не выбраны заказы"]);
+  if (orderIds.some((id) => !allowsOrderStatus(getOrder(id)?.staff ?? false, status))) {
+    return fail(["У заказов сотрудников только статусы «Новый» и «Выполнен»"]);
+  }
 
   const moved = orderIds.flatMap((id) => setOrderStatus(id, status));
   if (moved.length) {

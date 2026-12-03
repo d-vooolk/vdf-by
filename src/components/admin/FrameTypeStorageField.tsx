@@ -45,7 +45,7 @@ export function FrameTypeStorageField({
   return (
     <form
       onSubmit={save}
-      className={`flex w-56 items-center gap-1 ${pending ? "opacity-60" : ""}`}
+      className={`flex items-center gap-1 sm:w-56 ${pending ? "opacity-60" : ""}`}
       title={problem || "Складской номер — входит в артикул товаров типа"}
     >
       <label className="flex min-w-0 items-center gap-1.5 text-xs text-brand-500">
@@ -64,7 +64,7 @@ export function FrameTypeStorageField({
           }}
           aria-invalid={Boolean(problem) || undefined}
           aria-label={`Складской номер типа ${type}`}
-          className="field tnum w-20 py-1 text-sm aria-invalid:border-red-400"
+          className="field tnum w-16 py-1 text-sm aria-invalid:border-red-400 sm:w-20"
         />
       </label>
       <button
