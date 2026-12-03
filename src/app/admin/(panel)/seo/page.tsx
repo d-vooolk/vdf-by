@@ -99,12 +99,17 @@ function PathLink({ path }: { path: string }) {
   );
 }
 
+function fromFirstValue(points: DailyPoint[]): DailyPoint[] {
+  const first = points.findIndex((point) => point.value > 0);
+  return first > 0 ? points.slice(first) : points;
+}
+
 function googleDaily(data: GoogleData, field: "clicks" | "impressions"): DailyPoint[] {
-  return data.daily.map((row) => ({ date: row.keys[0], value: row[field] }));
+  return fromFirstValue(data.daily.map((row) => ({ date: row.keys[0], value: row[field] })));
 }
 
 function webmasterDaily(points: Array<{ date: string; value: number }> | undefined): DailyPoint[] {
-  return (points ?? []).map((point) => ({ date: point.date.slice(0, 10), value: point.value ?? 0 }));
+  return fromFirstValue((points ?? []).map((point) => ({ date: point.date.slice(0, 10), value: point.value ?? 0 })));
 }
 
 function metrikaOrganicDaily(data: MetrikaData): DailyPoint[] {
@@ -115,7 +120,7 @@ function metrikaOrganicDaily(data: MetrikaData): DailyPoint[] {
     const organic = row.dimensions[1]?.id === "organic" ? row.metrics[0] : 0;
     byDate.set(date, (byDate.get(date) ?? 0) + organic);
   }
-  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
+  return fromFirstValue([...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value })));
 }
 
 function metrikaValue(report: MetrikaReport, id: string, metric = 0): number | null {
@@ -208,7 +213,7 @@ function Charts({ snapshot }: { snapshot: SearchSnapshot }) {
   const webmaster = snapshot.webmaster.ok ? snapshot.webmaster.data : null;
   const metrika = snapshot.metrika.ok ? snapshot.metrika.data : null;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <Panel title="Клики из Google по дням" note="Данные Search Console приходят с задержкой 2–3 дня">
         {google ? <NeonLine points={googleDaily(google, "clicks")} unit={["клик", "клика", "кликов"]} tone="lime" /> : <Empty />}
       </Panel>
@@ -265,7 +270,7 @@ function GoogleMovers({ data }: { data: GoogleData }) {
   const pages = movers(gscRows(data.pages, sitePath), gscRows(data.previousPages, sitePath));
   const queries = movers(gscRows(data.queries), gscRows(data.previousQueries));
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
       <Panel title="Google: страницы — как сдвинулись позиции" note="Средняя позиция страницы за 28 дней против прошлых 28">
         <MoverTabs {...pages} keyHeader="Страница" renderKey={(path) => <PathLink path={path} />} />
       </Panel>
@@ -290,7 +295,7 @@ function Opportunities({ snapshot }: { snapshot: SearchSnapshot }) {
   const yandex = snapshot.webmaster.ok ? opportunities(webmasterRows(snapshot.webmaster.data.queries), 5) : [];
   const googlePages = snapshot.google.ok ? opportunities(gscRows(snapshot.google.data.pages, sitePath), 5) : [];
   return (
-    <div className="grid gap-6 xl:grid-cols-3">
+    <div className="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">
       <Panel title="Точки роста в Google" note="Позиции 4–20, от 5 показов: ближе всего к топу">
         <RankedTable rows={google.slice(0, 20)} keyHeader="Запрос" />
       </Panel>
@@ -313,7 +318,7 @@ function WebmasterHealth({ data }: { data: WebmasterData }) {
     reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   }
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
       <Panel title="Яндекс.Вебмастер: диагностика и Sitemap">
         {problems.length ? (
           <DataTable
@@ -398,7 +403,7 @@ const BEHAVIOUR_HEADERS = ["", "Визиты", "Изменение", "Посет
 
 function Metrika({ data }: { data: MetrikaData }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
       <Panel title="Метрика: источники трафика" note="28 дней, изменение к прошлым 28">
         <DataTable headers={BEHAVIOUR_HEADERS} rows={behaviourRows(data.sources, data.previousSources)} />
         <div className="border-t border-brand-100">
@@ -418,7 +423,7 @@ function Metrika({ data }: { data: MetrikaData }) {
           <Empty>Целей в счётчике нет.</Empty>
         )}
       </Panel>
-      <div className="xl:col-span-2">
+      <div className="min-w-0 xl:col-span-2">
         <Panel title="Метрика: входные страницы из поиска" note="Куда приходят из поисковых систем и что делают дальше">
           <DataTable
             headers={BEHAVIOUR_HEADERS}

@@ -136,7 +136,7 @@ export function CartCheckout({
 
   const parcelFor = useCallback(
     (entry: DeliveryMethod) =>
-      entry.weightTariff
+      entry.weightTariff && !entry.priceOnRequest
         ? parcelOf(
             items.map((line) => ({
               weight: parcelInfo[line.key]?.weight ?? null,
@@ -150,7 +150,7 @@ export function CartCheckout({
   );
   const parcel = method ? parcelFor(method) : null;
   const quoted = method ? deliveryPrice(method, subtotal, parcel, form.city) : 0;
-  const deliveryPending = Boolean(method?.weightTariff) && quoted === null;
+  const deliveryPending = Boolean(method?.weightTariff || method?.priceOnRequest) && quoted === null;
   const deliveryCost = quoted ?? 0;
 
   const total = subtotal + deliveryCost;
@@ -241,7 +241,7 @@ export function CartCheckout({
       "Заказ с сайта:",
       ...lines,
       "",
-      `Доставка: ${method?.name ?? "—"}${deliveryPending ? " (стоимость уточним)" : deliveryCost ? ` (${formatPrice(deliveryCost, currencySymbol)})` : " (бесплатно)"}`,
+      `Доставка: ${method?.name ?? "—"}${deliveryPending ? (method?.priceOnRequest ? " (стоимость по согласованию)" : " (стоимость уточним)") : deliveryCost ? ` (${formatPrice(deliveryCost, currencySymbol)})` : " (бесплатно)"}`,
       `Итого: ${formatPrice(total, currencySymbol)}`,
       "",
       `Имя: ${form.name}`,
@@ -376,6 +376,7 @@ export function CartCheckout({
       deliveryPending={deliveryPending}
       total={total}
       methodName={method?.name}
+      pendingText={method?.priceOnRequest ? "по согласованию" : undefined}
       currencySymbol={currencySymbol}
       payment={payment}
       sending={status === "sending"}
@@ -491,7 +492,9 @@ export function CartCheckout({
                           {entry.name}
                         </span>
                         <span className="tnum text-sm font-semibold text-brand-900">
-                          {cost === null
+                          {entry.priceOnRequest
+                            ? "по согласованию"
+                            : cost === null
                             ? form.city.trim()
                               ? "уточним"
                               : "по весу"

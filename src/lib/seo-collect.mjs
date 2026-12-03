@@ -4,7 +4,8 @@ import zlib from "node:zlib";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GSC_LAG_DAYS = 3;
-const HISTORY_DAYS = 90;
+const HISTORY_DAYS = 480;
+const SHORT_HISTORY_DAYS = 90;
 const USER_AGENT = "Mozilla/5.0 (compatible; VDF-SEO-Monitor/1.0; +https://vdf.by/)";
 const MAX_SITEMAP_FILES = 40;
 const MAX_SITEMAP_BYTES = 40 * 1024 * 1024;
@@ -213,6 +214,17 @@ async function collectWebmaster(token, hostId) {
   for (const indicator of ["TOTAL_SHOWS", "TOTAL_CLICKS"]) queryHistoryParams.append("query_indicator", indicator);
 
   const optional = (promise, fallback) => promise.catch(() => fallback);
+  const shortHistory = periods(SHORT_HISTORY_DAYS, 1).current;
+  const withFallback = (load, fallback) =>
+    load(history).catch(() => optional(load(shortHistory), fallback));
+  const queryHistoryFor = (range) => {
+    const params = new URLSearchParams(queryHistoryParams);
+    params.set("date_from", range.from);
+    params.set("date_to", range.to);
+    return requestJson(`${host}/search-queries/all/history?${params}`, { headers }).then(
+      (body) => body.indicators ?? {},
+    );
+  };
 
   const [summary, diagnostics, sitemaps, userSitemaps, analytics, events, inSearch, queryHistory] =
     await Promise.all([
@@ -228,19 +240,15 @@ async function collectWebmaster(token, hostId) {
         requestJson(`${host}/search-urls/events/samples?limit=100`, { headers }).then((body) => body.samples ?? []),
         [],
       ),
-      optional(
-        requestJson(
-          `${host}/search-urls/in-search/history?${new URLSearchParams({ date_from: history.from, date_to: history.to })}`,
-          { headers },
-        ).then((body) => body.history ?? []),
+      withFallback(
+        (range) =>
+          requestJson(
+            `${host}/search-urls/in-search/history?${new URLSearchParams({ date_from: range.from, date_to: range.to })}`,
+            { headers },
+          ).then((body) => body.history ?? []),
         [],
       ),
-      optional(
-        requestJson(`${host}/search-queries/all/history?${queryHistoryParams}`, { headers }).then(
-          (body) => body.indicators ?? {},
-        ),
-        {},
-      ),
+      withFallback(queryHistoryFor, {}),
     ]);
 
   const { dates, queries, previousQueries } = analytics;
@@ -298,7 +306,7 @@ async function collectMetrika(token, counter) {
     metrics: "ym:s:visits",
     dimensions: "ym:s:date,ym:s:lastTrafficSource",
     sort: "ym:s:date",
-    limit: "1000",
+    limit: "10000",
   });
 
   return { dates: month, goals, sources, previousSources, engines, previousEngines, landings, devices, goalsBySource, daily };

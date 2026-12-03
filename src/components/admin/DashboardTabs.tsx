@@ -14,7 +14,7 @@ export type DashboardTab = (typeof TABS)[number]["id"];
 export function DashboardTabs({ active }: { active: DashboardTab }) {
   const tabs = isLiteMode() ? TABS.filter((tab) => tab.id === "seo") : TABS;
   return (
-    <nav className="mb-5 flex gap-2 overflow-x-auto" aria-label="Разделы сводки">
+    <nav className="-m-1 mb-4 flex gap-2 overflow-x-auto p-1" aria-label="Разделы сводки">
       {tabs.map((tab) => {
         const current = active === tab.id;
         const Icon = tab.icon;

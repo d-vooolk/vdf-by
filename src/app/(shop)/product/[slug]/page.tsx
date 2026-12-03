@@ -187,7 +187,8 @@ export default async function ProductPage({ params }: PageProps) {
   const quickPickup = site.delivery.methods.find((method) => !method.requiresAddress);
   const quickShipping = site.delivery.methods
     .filter((method) => method.requiresAddress)
-    .map(({ id, name, price, freeFrom, weightTariff }) => {
+    .map(({ id, name, price, freeFrom, weightTariff, priceOnRequest }) => {
+      if (priceOnRequest) return { id, name, price: null, freeFrom: null };
       const parcel = weightTariff
         ? parcelOf(
             [{ weight: resolveVariant(product, {}).weight, categoryId: product.categoryId, qty: 1 }],

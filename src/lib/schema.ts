@@ -204,6 +204,7 @@ const deliveryMethodSchema = z.strictObject({
   daysMin: z.number().int().nonnegative().optional(),
   daysMax: z.number().int().nonnegative().optional(),
   weightTariff: weightTariffSchema.optional(),
+  priceOnRequest: z.boolean().optional(),
 });
 
 export const siteSchema = z.strictObject({

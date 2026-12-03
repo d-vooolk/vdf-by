@@ -48,7 +48,16 @@ export function GET() {
     ...(site.returnDays ? [`- Возврат в течение ${site.returnDays} дней`] : []),
     ...(site.payment.length ? [`- Оплата: ${site.payment.join(", ")}`] : []),
     `- Доставка: ${site.delivery.methods
-      .map((method) => `${method.name} — ${method.price ? formatPrice(method.price, site.currencySymbol) : "бесплатно"}`)
+      .map(
+        (method) =>
+          `${method.name} — ${
+            method.priceOnRequest
+              ? "стоимость по согласованию"
+              : method.price
+                ? formatPrice(method.price, site.currencySymbol)
+                : "бесплатно"
+          }`,
+      )
       .join("; ")}`,
     "",
     "## Каталог",

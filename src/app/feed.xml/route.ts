@@ -29,7 +29,7 @@ export function GET() {
   // не доставка: нулевая стоимость по нему выглядела бы как бесплатная
   // доставка куда угодно.
   const methods = site.delivery.methods.filter(
-    (method) => method.requiresAddress && deliveryArea(method) === "country",
+    (method) => method.requiresAddress && deliveryArea(method) === "country" && !method.priceOnRequest,
   );
   const shippingFor = (offer: { price: number; weight: number | null; categoryId: string }) =>
     methods
@@ -39,7 +39,7 @@ export function GET() {
       <g:shipping>
         <g:country>${xml(site.address.country)}</g:country>
         <g:service>${xml(method.name)}</g:service>
-        <g:price>${schemaPrice(price)} ${xml(site.currency)}</g:price>
+        <g:price>${schemaPrice(price ?? method.price)} ${xml(site.currency)}</g:price>
       </g:shipping>`;
       })
       .join("");

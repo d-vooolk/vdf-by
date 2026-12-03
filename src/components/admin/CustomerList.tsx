@@ -8,11 +8,14 @@ import {
   deleteCustomerAction,
   editCustomerAction,
   setCustomerNoteAction,
+  customerOrdersAction,
   setCustomerRoleAction,
   type CustomerRole,
 } from "@/app/admin/customer-actions";
+import { OrderStatusBadge } from "@/components/admin/OrderStatusBadge";
+import type { CustomerOrder } from "@/lib/customers";
 import { AdminModal, ModalActions } from "@/components/admin/AdminModal";
-import { AlertIcon, ChevronRightIcon, PencilIcon, PhoneIcon, TrashIcon, UserIcon } from "@/components/icons";
+import { AlertIcon, ChevronRightIcon, PencilIcon, PhoneIcon, SpinnerIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { formatPrice, pluralize } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import type { WholesaleTier } from "@/lib/wholesale-tiers";
@@ -144,7 +147,7 @@ export function CustomerList({ customers, currencySymbol }: { customers: Custome
   );
 }
 
-type Dialog = "edit" | "role" | "delete" | null;
+type Dialog = "edit" | "role" | "delete" | "orders" | null;
 
 function CustomerCard({
   customer,
@@ -160,6 +163,9 @@ function CustomerCard({
   if (dialog === "edit") return <ProfileDialog customer={customer} onClose={() => setDialog(null)} />;
   if (dialog === "role") return <RoleDialog customer={customer} onClose={() => setDialog(null)} />;
   if (dialog === "delete") return <DeleteDialog customer={customer} onClose={() => setDialog(null)} onDeleted={onClose} />;
+  if (dialog === "orders") {
+    return <OrdersDialog customer={customer} currencySymbol={currencySymbol} onClose={() => setDialog(null)} />;
+  }
 
   return (
     <AdminModal title={customer.name} onClose={onClose} width="max-w-lg">
@@ -186,12 +192,13 @@ function CustomerCard({
           </div>
           <CardRow label="Последний">{formatDate(customer.lastOrderAt)}</CardRow>
           {customer.orders > 0 && (
-            <Link
-              href={`/admin/orders/?q=${customer.phone.slice(-9)}`}
+            <button
+              type="button"
+              onClick={() => setDialog("orders")}
               className="btn-secondary mt-1 w-full justify-center py-2 text-sm"
             >
               Открыть заказы
-            </Link>
+            </button>
           )}
         </CardSection>
 
@@ -244,7 +251,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ActionsMenu({ onPick }: { onPick: (dialog: Exclude<Dialog, null>) => void }) {
+function ActionsMenu({ onPick }: { onPick: (dialog: Exclude<Dialog, null | "orders">) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -257,7 +264,7 @@ function ActionsMenu({ onPick }: { onPick: (dialog: Exclude<Dialog, null>) => vo
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
 
-  const items: Array<{ id: Exclude<Dialog, null>; label: string; icon: React.ReactNode; danger?: boolean }> = [
+  const items: Array<{ id: Exclude<Dialog, null | "orders">; label: string; icon: React.ReactNode; danger?: boolean }> = [
     { id: "edit", label: "Редактировать", icon: <PencilIcon className="h-4 w-4" /> },
     { id: "role", label: "Изменить статус", icon: <UserIcon className="h-4 w-4" /> },
     { id: "delete", label: "Удалить кабинет", icon: <TrashIcon className="h-4 w-4" />, danger: true },
@@ -528,6 +535,69 @@ function DeleteDialog({
           onCancel={onClose}
         />
       </form>
+    </AdminModal>
+  );
+}
+
+function OrdersDialog({
+  customer,
+  currencySymbol,
+  onClose,
+}: {
+  customer: CustomerCardData;
+  currencySymbol: string;
+  onClose: () => void;
+}) {
+  const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    customerOrdersAction(customer.id).then((loaded) => {
+      if (alive) setOrders(loaded);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [customer.id]);
+
+  return (
+    <AdminModal title={`Заказы: ${customer.name}`} onClose={onClose} width="max-w-lg">
+      {orders === null ? (
+        <p className="flex items-center gap-2 py-6 text-sm text-brand-400">
+          <SpinnerIcon className="h-4 w-4 animate-spin" />
+          Загружаем заказы…
+        </p>
+      ) : orders.length === 0 ? (
+        <p className="py-6 text-sm text-brand-400">Заказов нет.</p>
+      ) : (
+        <ul className="-mx-1 space-y-2">
+          {orders.map((order) => (
+            <li key={order.id}>
+              <Link
+                href={`/admin/orders/${order.id}/`}
+                className="block rounded-xl border border-brand-100 px-3 py-2.5 transition-colors hover:bg-brand-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="tnum text-sm font-semibold text-brand-900">№{order.id}</span>
+                    <OrderStatusBadge status={order.status} />
+                  </span>
+                  <span className="tnum shrink-0 text-sm font-semibold text-brand-900">
+                    {formatPrice(order.total, currencySymbol)}
+                  </span>
+                </div>
+                <p className="tnum mt-1 text-xs text-brand-400">
+                  {formatDate(order.createdAt)} · {pluralize(order.items.reduce((sum, item) => sum + item.qty, 0), "товар", "товара", "товаров")}
+                  {order.deliveryName && ` · ${order.deliveryName}`}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-brand-600">
+                  {order.items.map((item) => item.title).join(", ")}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </AdminModal>
   );
 }

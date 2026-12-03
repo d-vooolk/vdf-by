@@ -23,13 +23,13 @@ import {
   Section,
   Suggest,
 } from "@/components/admin/form-parts";
-import { CopyIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { CheckIcon, CopyIcon, PencilIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import type { ProductCar } from "@/lib/car-types";
 import { formatPrice, pluralize } from "@/lib/format";
 import type { Product } from "@/lib/schema";
-import { isSidesGroup, withSidesFollowingBase } from "@/lib/side-options";
+import { withSidesFollowingBase } from "@/lib/side-options";
 import { carForTitle } from "@/lib/car-body";
-import { buildProductSku, productSkuBase } from "@/lib/sku";
+import { productSkuBase } from "@/lib/sku";
 import { DESCRIPTION_LIMIT, productSnippet, TITLE_LIMIT } from "@/lib/snippet";
 import { toSlug } from "@/lib/slug.mjs";
 import { optionStockTotal, stockedByQty } from "@/lib/variant";
@@ -130,6 +130,7 @@ export function ProductForm({
   const money = (value: number | null | undefined) =>
     value !== null && value !== undefined && value > 0 ? formatPrice(value, currencySymbol) : "—";
 
+  const [skuEditing, setSkuEditing] = useState(false);
   const [videoBatch, setVideoBatch] = useState<VideoBatch | null>(null);
 
   const patch = (changes: Partial<Product>) => {
@@ -407,7 +408,6 @@ export function ProductForm({
           ) : (
             <MoneyField
               label="Себестоимость"
-              hint="Только для вас — на сайте не показывается"
               value={draft.costPrice ?? null}
               source={draft.costSource ?? null}
               rounding="kopeck"
@@ -418,14 +418,6 @@ export function ProductForm({
               }
             />
           )}
-
-          <Field label={`Старая цена, ${currencySymbol}`} hint="Покажется зачёркнутой">
-            <NumberInput
-              value={draft.oldPrice ?? null}
-              onChange={(oldPrice) => patch({ oldPrice })}
-              placeholder="нет"
-            />
-          </Field>
 
           <Field label="Единица" hint="Выводится как «цена за …»">
             <select
@@ -452,7 +444,6 @@ export function ProductForm({
           ) : (
             <MoneyField
               label="Цена розницы"
-              hint="Пусто — на сайте «Цену уточняйте». Если есть опции со своими ценами — запасная"
               value={draft.price > 0 ? draft.price : null}
               source={draft.priceSource ?? null}
               rounding="ruble"
@@ -480,7 +471,6 @@ export function ProductForm({
           ) : (
             <MoneyField
               label="Оптовая цена"
-              hint="Видят только подтверждённые оптовики. У опций без своего опта разница с этой ценой — как в рознице"
               value={draft.wholesalePrice ?? null}
               source={draft.wholesaleSource ?? null}
               rounding="ruble"
@@ -504,25 +494,32 @@ export function ProductForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Кнопка стоит под полем, а не внутри Field: Field — это
-              <label>, а в нём может быть только одно поле ввода, иначе
-              непонятно, к чему относится подпись, и щелчок по ней попадает
-              не туда. Точно так же сделано в SlugField. */}
           {frameType ? (
             <LockedField label="Артикул" value={draft.sku || "—"} />
           ) : (
             <div>
-              <Field
-                label="Основной артикул"
-                hint="Шесть цифр, у каждого товара свои. Подставляется сам"
-              >
+              <span className="label">Основной артикул</span>
+              <div className="flex">
                 <input
                   value={draft.sku ?? ""}
                   onChange={(event) => patch({ sku: event.target.value })}
-                  className="field tnum"
+                  readOnly={!skuEditing}
+                  aria-label="Основной артикул"
+                  className="field tnum min-w-0 flex-1 rounded-r-none read-only:bg-brand-50 read-only:text-brand-600"
                   inputMode="numeric"
                 />
-              </Field>
+                <button
+                  type="button"
+                  onClick={() => setSkuEditing((editing) => !editing)}
+                  aria-label={skuEditing ? "Готово" : "Изменить артикул"}
+                  title={skuEditing ? "Готово" : "Изменить артикул"}
+                  className={`flex w-11 shrink-0 items-center justify-center rounded-r-control border border-l-0 border-brand-200 ${
+                    skuEditing ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-500 hover:text-brand-900"
+                  }`}
+                >
+                  {skuEditing ? <CheckIcon className="h-4 w-4" /> : <PencilIcon className="h-4 w-4" />}
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -552,12 +549,7 @@ export function ProductForm({
               {printStorageButton}
             </div>
           ) : (
-            <Field
-              label="Складской номер"
-              hint={`Где лежит на складе. Добавляется в конец артикула: ${
-                buildProductSku(draft.sku, draft.storageCode) || "—"
-              }`}
-            >
+            <Field label="Складской номер">
               <div className="flex gap-2">
                 <input
                   value={draft.storageCode ?? ""}
@@ -570,22 +562,16 @@ export function ProductForm({
             </Field>
           )}
 
-          <Field label="Плашка на карточке" hint="«Хит», «Новинка», «Распродажа»">
+          <Field label="Плашка на карточке">
             <input
               value={draft.badge ?? ""}
               onChange={(event) => patch({ badge: event.target.value })}
+              placeholder="Хит, Новинка, Распродажа"
               className="field"
             />
           </Field>
 
-          <Field
-            label="Остаток на складе"
-            hint={
-              optionStockTotal(draft) === null
-                ? "Виден на сайте. Больше нуля — в наличии, пусто или 0 — нет в наличии и кнопки заказа нет"
-                : "Считается по опциям: сумма количеств в наборе с учётом количества"
-            }
-          >
+          <Field label="Остаток на складе">
             <NumberInput
               integer
               value={optionStockTotal(draft) ?? draft.stockQty ?? null}
@@ -599,16 +585,7 @@ export function ProductForm({
           {frameType ? (
             <LockedField label="Вес, кг" value={draft.weight ? String(draft.weight) : "—"} />
           ) : (
-            <Field
-              label="Вес, кг"
-              hint={
-                draft.optionGroups.some(isSidesGroup)
-                  ? "Вес одного стекла: у «Пары» умножается на 2 по кнопке «Пересчитать из полей товара»"
-                  : draft.optionGroups.length
-                    ? "Вес по умолчанию: берётся для вариантов, у которых свой вес не указан"
-                    : "Для расчёта доставки по весу: 0.35 — это 350 г"
-              }
-            >
+            <Field label="Вес, кг">
               <NumberInput
                 value={draft.weight ?? null}
                 onChange={(weight) => patch({ weight: weight && weight > 0 ? weight : null })}
@@ -623,14 +600,13 @@ export function ProductForm({
 
       {/* --------------------------- Тексты -------------------------- */}
       <Section title="Описание">
-        <Field label="Описание">
-          <textarea
-            value={draft.description ?? ""}
-            onChange={(event) => patch({ description: event.target.value })}
-            rows={10}
-            className="field resize-y"
-          />
-        </Field>
+        <textarea
+          value={draft.description ?? ""}
+          onChange={(event) => patch({ description: event.target.value })}
+          rows={10}
+          aria-label="Описание"
+          className="field resize-y"
+        />
 
         <RewriteTool
           settings={ai}
@@ -642,7 +618,6 @@ export function ProductForm({
       {/* ---------------------------- Фото --------------------------- */}
       <Section
         title="Фото и видео"
-        note="Первая — главная: она стоит на карточке в каталоге. Если у опции есть свои фото, на странице товара покажутся они."
       >
         <ImagePicker
           value={draft.images}
@@ -696,7 +671,7 @@ export function ProductForm({
       </Section>
 
       {/* ---------------------- Характеристики ----------------------- */}
-      <Section title="Характеристики" note="Таблица на странице товара.">
+      <Section title="Характеристики">
         <SpecsEditor
           value={draft.specs}
           onChange={(specs) => patch({ specs })}
@@ -706,7 +681,6 @@ export function ProductForm({
       {/* ---------------------------- Опции -------------------------- */}
       <Section
         title="Опции"
-        note="Цоколь, цветовая температура, сторона. У каждого значения может быть своя цена, свой артикул, своё наличие и своя галерея."
       >
         <OptionGroupsEditor
           value={draft.optionGroups}
@@ -766,7 +740,6 @@ export function ProductForm({
       {/* ------------------------ Вопросы-ответы --------------------- */}
       <Section
         title="Вопросы и ответы"
-        note="Не для всех товаров, а для тех, про которые реально спрашивают. Вопрос — словами клиента, ответ — первой фразой по делу. Блок показывается на странице товара и уходит в разметку для поисковиков."
       >
         <FaqEditor
           value={draft.faq ?? []}

@@ -15,6 +15,7 @@ export interface OrderSummaryProps {
   deliveryPending: boolean;
   total: number;
   methodName?: string;
+  pendingText?: string;
   currencySymbol: string;
   payment: string[];
   sending: boolean;
@@ -26,6 +27,7 @@ export function OrderSummary({
   deliveryPending,
   total,
   methodName,
+  pendingText = "после ввода города",
   currencySymbol,
   payment,
   sending,
@@ -45,7 +47,7 @@ export function OrderSummary({
           <dt className="text-brand-500">{methodName ?? "Доставка"}</dt>
           <dd className="tnum shrink-0 font-medium text-brand-900">
             {deliveryPending
-              ? "после ввода города"
+              ? pendingText
               : deliveryCost === 0
                 ? "бесплатно"
                 : formatPrice(deliveryCost, currencySymbol)}

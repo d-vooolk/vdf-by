@@ -292,12 +292,6 @@ export function VideoPicker({
           {value.length} / {MAX_VIDEOS}
         </span>
       </div>
-      <p className="mb-2 text-xs text-brand-400">
-        {incoming !== undefined && "Загружается кнопкой «Загрузить с компьютера» вместе с фото. "}
-        Любое видео, в том числе mov с айфона, до {MAX_VIDEO_MB} МБ. Сервер
-        перекодирует его в mp4 до 1080p и возьмёт обложку из первой секунды.
-        На странице товара видео встаёт в галерею после фото.
-      </p>
 
       {value.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2">

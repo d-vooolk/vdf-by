@@ -109,7 +109,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      <Panel title="Заказы по дням" note="Последние 30 дней, без заказов сотрудников">
+      <Panel title="Заказы по дням" note="За всё время, без заказов сотрудников">
         <NeonLine points={daily} unit={ORDERS} tone="cyan" />
       </Panel>
 

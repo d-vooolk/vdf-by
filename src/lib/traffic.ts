@@ -62,6 +62,7 @@ export const TRAFFIC_PRESETS = [
   { id: "7", label: "7 дней" },
   { id: "30", label: "30 дней" },
   { id: "90", label: "90 дней" },
+  { id: "365", label: "Год" },
 ] as const;
 
 export type TrafficPreset = (typeof TRAFFIC_PRESETS)[number]["id"];

@@ -29,7 +29,7 @@ import { useAccount, type AccountCustomer } from "@/store/account";
 export interface QuickShippingMethod {
   id: string;
   name: string;
-  price: number;
+  price: number | null;
   freeFrom: number | null;
 }
 
@@ -60,7 +60,8 @@ function digits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
-function shippingCost(method: QuickShippingMethod, subtotal: number): number {
+function shippingCost(method: QuickShippingMethod, subtotal: number): number | null {
+  if (method.price === null) return null;
   return method.freeFrom != null && subtotal >= method.freeFrom ? 0 : method.price;
 }
 
@@ -111,7 +112,7 @@ export function QuickOrder({
   const shippingMethod = shipping.find((method) => method.id === shippingId) ?? shipping[0];
   const choosesFulfillment = signedIn && shippingMethod != null;
   const delivers = choosesFulfillment && (fulfillment === "delivery" || !pickupId);
-  const deliveryCost = delivers && shippingMethod ? shippingCost(shippingMethod, subtotal) : 0;
+  const deliveryCost = (delivers && shippingMethod ? shippingCost(shippingMethod, subtotal) : 0) ?? 0;
   const orderDeliveryId = !choosesFulfillment
     ? deliveryId
     : delivers && shippingMethod
@@ -417,7 +418,11 @@ export function QuickOrder({
                                       />
                                       <span className="flex-1">{method.name}</span>
                                       <span className="tnum text-brand-500">
-                                        {cost === 0 ? "бесплатно" : formatPrice(cost, currencySymbol)}
+                                        {cost === null
+                                          ? "по согласованию"
+                                          : cost === 0
+                                            ? "бесплатно"
+                                            : formatPrice(cost, currencySymbol)}
                                       </span>
                                     </label>
                                   );

@@ -71,13 +71,15 @@ export function deliveryPrice(
   parcel: Parcel | null,
   city: string,
 ): number | null {
+  if (method.priceOnRequest) return null;
   if (method.freeFrom != null && subtotal >= method.freeFrom) return 0;
   if (!method.weightTariff) return method.price;
   if (!parcel) return null;
   return tariffPrice(method.weightTariff, parcel, city);
 }
 
-export function itemShippingPrice(method: DeliveryMethod, price: number, line: Omit<ParcelLine, "qty">): number {
+export function itemShippingPrice(method: DeliveryMethod, price: number, line: Omit<ParcelLine, "qty">): number | null {
+  if (method.priceOnRequest) return null;
   const parcel = method.weightTariff ? parcelOf([{ ...line, qty: 1 }], method.weightTariff) : null;
   return deliveryPrice(method, price, parcel, "") ?? method.price;
 }

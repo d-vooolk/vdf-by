@@ -103,11 +103,6 @@ export function OptionGroupsEditor({
 
   return (
     <div className="space-y-4">
-      {value.length === 0 && (
-        <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-500">
-          Опций нет — товар продаётся в одном исполнении по цене выше.
-        </p>
-      )}
 
       {value.map((storedGroup, groupIndex) => {
         const group = withPrices(storedGroup, groupIndex);
@@ -570,20 +565,6 @@ function ValuesEditor({
                         update(index, { sku: event.target.value || undefined })
                       }
                       className="field py-2 text-sm"
-                    />
-                  </label>
-
-                  <label className="block">
-                    <span className="label mb-1 text-xs">
-                      Старая цена, {currencySymbol}
-                    </span>
-                    <NumberInput
-                      disabled={pricedPair}
-                      value={item.oldPrice ?? null}
-                      onChange={(oldPrice) =>
-                        update(index, { oldPrice: oldPrice ?? undefined })
-                      }
-                      className="field tnum py-2 text-sm disabled:bg-brand-50 disabled:text-brand-400"
                     />
                   </label>
                 </div>

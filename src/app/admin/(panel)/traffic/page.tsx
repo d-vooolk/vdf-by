@@ -48,8 +48,8 @@ export default async function TrafficPage({ searchParams }: PageProps) {
   hiddenInLiteMode();
   const params = await searchParams;
   const custom = parseRange(params.from, params.to);
-  const preset: TrafficPreset | null = custom ? null : isPreset(params.period) ? params.period : "7";
-  const range = custom ?? presetRange(preset ?? "7");
+  const preset: TrafficPreset | null = custom ? null : isPreset(params.period) ? params.period : "365";
+  const range = custom ?? presetRange(preset ?? "365");
   const result = await trafficReport(range);
 
   return (

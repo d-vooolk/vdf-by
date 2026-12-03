@@ -36,7 +36,9 @@ export function deliverySentence(
   const city = methods.find((method) => method.requiresAddress && method.area !== "country");
   if (city) parts.push(`${lowerFirst(city.name)} — ${formatPrice(city.price, currencySymbol)}`);
   const country = methods.find((method) => method.area === "country");
-  if (country) {
+  if (country?.priceOnRequest) {
+    parts.push(`по Беларуси — стоимость после согласования с транспортной компанией${daysText(country)}`);
+  } else if (country) {
     const price = countryPrice ?? country.price;
     const exact = countryPrice !== undefined && countryPrice !== null;
     parts.push(`по Беларуси — ${exact ? "" : "от "}${formatPrice(price, currencySymbol)}${daysText(country)}`);

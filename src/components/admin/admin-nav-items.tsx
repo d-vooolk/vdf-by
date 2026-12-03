@@ -122,10 +122,9 @@ export const MOBILE_GROUPS: NavGroup[] = MOBILE_SECTIONS.map((section) => ({
 export const MOBILE_LINKS: NavLink[] = MOBILE_GROUPS.flatMap((group) => group.links);
 
 export function bottomNavLinks(chosen: string[] | null): NavLink[] {
-  const wanted = chosen?.length ? chosen : DEFAULT_BOTTOM_NAV;
-  const picked = MOBILE_LINKS.filter((link) => wanted.includes(link.href));
-  const links = picked.length
-    ? picked
-    : MOBILE_LINKS.filter((link) => DEFAULT_BOTTOM_NAV.includes(link.href));
+  const pick = (hrefs: string[]) =>
+    hrefs.flatMap((href) => MOBILE_LINKS.filter((link) => link.href === href));
+  const picked = pick(chosen?.length ? chosen : DEFAULT_BOTTOM_NAV);
+  const links = picked.length ? picked : pick(DEFAULT_BOTTOM_NAV);
   return links.slice(0, BOTTOM_NAV_MAX);
 }

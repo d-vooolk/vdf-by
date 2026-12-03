@@ -99,7 +99,9 @@ export default function DeliveryPage() {
                   {method.name}
                 </h3>
                 <span className="tnum shrink-0 text-base font-bold text-brand-700">
-                  {method.weightTariff
+                  {method.priceOnRequest
+                    ? "по согласованию"
+                    : method.weightTariff
                     ? `от ${formatPrice(Math.min(...method.weightTariff.intercity.map((band) => band.price), ...method.weightTariff.inCity.map((band) => band.price)), site.currencySymbol)}`
                     : method.price === 0
                       ? "бесплатно"

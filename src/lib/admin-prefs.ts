@@ -41,7 +41,7 @@ export function parseAdminTheme(value: string | undefined): AdminTheme {
   return value === "light" ? "light" : "dark";
 }
 
-export const BOTTOM_NAV_COOKIE = "admin-bottom-nav";
+export const BOTTOM_NAV_COOKIE = "admin-bottom-nav-2";
 
 export const BOTTOM_NAV_MAX = 5;
 
@@ -50,7 +50,7 @@ export const DEFAULT_BOTTOM_NAV = [
   "/admin/orders/",
   "/admin/products/",
   "/admin/frame-types/",
-  "/admin/service-requests/",
+  "/admin/accounting/",
 ];
 
 export function parseBottomNav(value: string | undefined): string[] | null {

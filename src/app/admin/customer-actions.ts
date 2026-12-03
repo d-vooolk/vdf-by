@@ -3,6 +3,7 @@
 import { setServiceRequestDone } from "@/lib/service";
 import { getSite } from "@/lib/catalog";
 import {
+  customerOrders,
   deleteCustomer,
   editCustomer,
   getCustomerById,
@@ -11,6 +12,7 @@ import {
   setCustomerStaff,
   setWholesaleStatus,
   setWholesaleTier,
+  type CustomerOrder,
 } from "@/lib/customers";
 import { toWholesaleTier, type WholesaleTier } from "@/lib/wholesale-tiers";
 import {
@@ -145,4 +147,10 @@ export async function setCustomerRoleAction(customerId: number, role: CustomerRo
     return ok();
   }
   return setWholesaleStatusAction(customerId, "approved", tier);
+}
+
+export async function customerOrdersAction(customerId: number): Promise<CustomerOrder[]> {
+  await requireAdmin();
+  const customer = getCustomerById(Number(customerId));
+  return customer ? customerOrders(customer) : [];
 }

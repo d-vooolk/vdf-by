@@ -282,10 +282,10 @@ function deliveryTime(method: DeliveryMethod) {
  */
 function shippingDetails(site: Site, price: number, item: { weight: number | null; categoryId: string }) {
   return site.delivery.methods
-    .filter((method) => method.requiresAddress && deliveryArea(method) === "country")
+    .filter((method) => method.requiresAddress && deliveryArea(method) === "country" && !method.priceOnRequest)
     .map((method) => {
       const time = deliveryTime(method);
-      const rate = itemShippingPrice(method, price, item);
+      const rate = itemShippingPrice(method, price, item) ?? method.price;
       return {
         "@type": "OfferShippingDetails",
         shippingRate: {

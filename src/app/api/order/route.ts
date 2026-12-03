@@ -231,7 +231,9 @@ function validate(
   if (method.weightTariff && !city && !quick) return { error: "Не указан город доставки" };
   const quoted = deliveryPrice(method, serverTotal, parcel, city);
   const deliveryCost = quoted ?? 0;
-  if (parcel && quoted === null) {
+  if (method.priceOnRequest) {
+    notes.push(`доставка «${method.name}» — стоимость согласовать с транспортной компанией по габаритам и весу`);
+  } else if (parcel && quoted === null) {
     notes.push(`вес заказа ${parcel.weight} кг — стоимость доставки «${method.name}» посчитать вручную`);
   }
 

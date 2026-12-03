@@ -162,7 +162,7 @@ function CashflowTab({
         </div>
       </div>
 
-      <div className="inline-flex rounded-xl bg-brand-100 p-1" role="tablist" aria-label="Приход или расход">
+      <div className="flex w-full rounded-xl bg-brand-100 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Приход или расход">
         {(
           [
             { id: "income", label: `Приход (наличные) · ${cash.income.length}` },
@@ -174,7 +174,7 @@ function CashflowTab({
             href={accountingHref({ month: monthKey, view: item.id === "expenses" ? "expenses" : undefined })}
             role="tab"
             aria-selected={view === item.id}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+            className={`flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium whitespace-nowrap sm:flex-none ${
               view === item.id ? "bg-white text-brand-900 shadow-sm" : "text-brand-600"
             }`}
           >

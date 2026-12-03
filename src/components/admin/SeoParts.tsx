@@ -102,7 +102,7 @@ export function Panel({
   actions?: ReactNode;
 }) {
   return (
-    <section className="card overflow-hidden">
+    <section className="card min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-brand-100 px-4 py-3">
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-brand-900">{title}</h2>

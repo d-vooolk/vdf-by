@@ -304,7 +304,9 @@ function DeliveryView({ method, currencySymbol }: { method: DeliveryMethod; curr
     : "самовывоз";
   const tariff = method.weightTariff;
   const facts = [
-    tariff
+    method.priceOnRequest
+      ? "стоимость по согласованию"
+      : tariff
       ? `по весу, от ${money(Math.min(...tariff.intercity.map((band) => band.price)), currencySymbol)} (до ${Math.max(...tariff.intercity.map((band) => band.upTo))} кг)`
       : method.price
         ? money(method.price, currencySymbol)
@@ -429,6 +431,21 @@ function DeliveryFields({
           </span>
         </label>
       )}
+
+      <label className="flex cursor-pointer items-center gap-2">
+        <input
+          type="checkbox"
+          checked={Boolean(method.priceOnRequest)}
+          onChange={(event) => update({ priceOnRequest: event.target.checked || undefined })}
+          className="h-4 w-4 rounded border-brand-200 text-brand-700 focus:ring-brand-600"
+        />
+        <span className="text-sm text-brand-600">
+          Стоимость по согласованию
+          <span className="block text-xs text-brand-400">
+            Цена не считается на сайте, менеджер согласует её с транспортной компанией по габаритам и весу
+          </span>
+        </span>
+      </label>
 
       <WeightTariffFields
         tariff={method.weightTariff}

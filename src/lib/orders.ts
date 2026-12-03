@@ -550,12 +550,14 @@ function shopDay(time: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TIME_ZONE }).format(time);
 }
 
-export function orderTimeline(days = 30): OrderPoint[] {
+export function orderTimeline(): OrderPoint[] {
   const now = Date.now();
   const rows = getDb()
-    .prepare("SELECT created_at FROM orders WHERE created_at >= ? AND staff = 0")
-    .all(now - (days + 1) * DAY_MS) as Array<{ created_at: number }>;
+    .prepare("SELECT created_at FROM orders WHERE staff = 0 ORDER BY created_at")
+    .all() as Array<{ created_at: number }>;
 
+  const first = rows.length ? rows[0].created_at : now;
+  const days = Math.max(1, Math.round((Date.parse(shopDay(now)) - Date.parse(shopDay(first))) / DAY_MS) + 1);
   const daily = new Map<string, number>();
   for (let index = days - 1; index >= 0; index -= 1) daily.set(shopDay(now - index * DAY_MS), 0);
   for (const row of rows) {
