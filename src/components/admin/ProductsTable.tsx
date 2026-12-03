@@ -8,6 +8,7 @@ import { ProductRow } from "@/components/admin/ProductRow";
 import { Problems } from "@/components/admin/form-parts";
 import { SpinnerIcon, TrashIcon } from "@/components/icons";
 import type { ProductsView } from "@/lib/admin-prefs";
+import type { CurrencyRates } from "@/lib/currency";
 import { pluralize } from "@/lib/format";
 import { type ProductBrief } from "@/lib/product-store";
 
@@ -29,6 +30,7 @@ interface ProductsTableProps {
   view: ProductsView;
   currencySymbol: string;
   frameLocked: string[];
+  rates: CurrencyRates;
 }
 
 export function ProductsTable({
@@ -38,6 +40,7 @@ export function ProductsTable({
   view,
   currencySymbol,
   frameLocked,
+  rates,
 }: ProductsTableProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -174,6 +177,7 @@ export function ProductsTable({
             view={view}
             currencySymbol={currencySymbol}
             frameLocked={frameLocked.includes(product.id)}
+            rates={rates}
           />
         ))}
       </div>

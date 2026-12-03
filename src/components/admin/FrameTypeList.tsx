@@ -11,6 +11,7 @@ import { startNavigationOverlay } from "@/components/admin/NavigationOverlay";
 import { PrintLabelButton } from "@/components/admin/PrintLabelButton";
 import { SpinnerIcon } from "@/components/icons";
 import type { ProductsView } from "@/lib/admin-prefs";
+import type { CurrencyRates } from "@/lib/currency";
 import type { FrameTypeValues } from "@/lib/frame-types";
 
 export interface FrameTypeListRow {
@@ -34,6 +35,7 @@ interface FrameTypeListProps {
   initialStockOnly: boolean;
   view: ProductsView;
   currencySymbol: string;
+  rates: CurrencyRates;
   title: ReactNode;
   actions: ReactNode;
 }
@@ -62,6 +64,7 @@ export function FrameTypeList({
   initialStockOnly,
   view,
   currencySymbol,
+  rates,
   title,
   actions,
 }: FrameTypeListProps) {
@@ -217,7 +220,13 @@ export function FrameTypeList({
         </p>
       ) : (
         <div className={`transition-opacity ${stale || switching ? "opacity-60" : ""}`}>
-          <FrameTypeRows chunks={visibleChunks} categoryId={categoryId} view={view} currencySymbol={currencySymbol} />
+          <FrameTypeRows
+            chunks={visibleChunks}
+            categoryId={categoryId}
+            view={view}
+            currencySymbol={currencySymbol}
+            rates={rates}
+          />
           {hasMore && (
             <div ref={sentinel} className="flex items-center justify-center gap-3 py-6 text-sm text-brand-500">
               <button type="button" onClick={() => setLimit((current) => current + PAGE_SIZE)} className="btn-ghost text-sm">
@@ -234,6 +243,7 @@ export function FrameTypeList({
 interface RowSettings {
   categoryId: string;
   view: ProductsView;
+  rates: CurrencyRates;
   currencySymbol: string;
 }
 
@@ -289,12 +299,19 @@ const FrameTypeRow = memo(function FrameTypeRow({
   categoryId,
   view,
   currencySymbol,
+  rates,
 }: RowSettings & {
   row: FrameTypeListRow;
 }) {
   const categoryQuery = `?category=${encodeURIComponent(categoryId)}`;
+  const linked =
+    view === "wholesale" && Boolean(row.values?.costSource || row.values?.priceSource || row.values?.wholesaleSource);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brand-100 px-4 py-2.5 hover:bg-brand-50 sm:gap-x-4 sm:py-3">
+    <li
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brand-100 px-4 pt-2.5 hover:bg-brand-50 sm:gap-x-4 sm:pt-3 ${
+        linked ? "pb-5 sm:pb-5" : "pb-2.5 sm:pb-3"
+      }`}
+    >
       <Link
         href={`/admin/frame-types/${row.type}/${categoryQuery}`}
         prefetch={false}
@@ -326,6 +343,7 @@ const FrameTypeRow = memo(function FrameTypeRow({
             type={row.type}
             values={row.values}
             currencySymbol={currencySymbol}
+            rates={rates}
           />
         ) : (
           <FrameTypeStorageField
@@ -345,12 +363,12 @@ const FrameTypeRow = memo(function FrameTypeRow({
       </div>
       <PrintLabelButton
         target={{ categoryId, type: row.type }}
-        className="p-2 text-brand-500 hover:text-brand-900"
+        className="h-[2.125rem] px-2 py-0 text-brand-500 hover:text-brand-900"
       />
       <PrintLabelButton
         target={{ categoryId, type: row.type }}
         layout="number"
-        className="p-2 text-brand-500 hover:text-brand-900"
+        className="h-[2.125rem] px-2 py-0 text-brand-500 hover:text-brand-900"
       />
     </li>
   );

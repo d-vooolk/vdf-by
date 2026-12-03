@@ -10,6 +10,7 @@ import { frameLockedIds } from "@/lib/frame-membership";
 import { pickUrl } from "@/lib/image-types";
 import { getImage } from "@/lib/images";
 import { categoryFilterOptions, listCategoriesBrief } from "@/lib/category-store";
+import { currentRates } from "@/lib/linked-prices";
 import { listProducts } from "@/lib/product-store";
 
 /** Список товаров с поиском, фильтром по разделу и постраничной листалкой. */
@@ -63,6 +64,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     const search = next.toString();
     return `/admin/products/${search ? `?${search}` : ""}`;
   };
+
+  const rates = view === "wholesale" ? await currentRates() : { RUB: null, USD: null };
 
   return (
     <div className="space-y-5">
@@ -146,6 +149,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           view={view}
           currencySymbol={getSite().currencySymbol}
           frameLocked={frameLockedIds(rows)}
+          rates={rates}
         />
       )}
 

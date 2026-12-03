@@ -299,15 +299,23 @@ export async function saveProductRowAction(
     return fail(["Цены и складской номер этого товара задаются в его типе рамки"]);
   }
 
-  const next: Product = { ...before };
+  let next: Product = { ...before };
   for (const { field, source, label } of ROW_MONEY_FIELDS) {
     if (!(field in changes)) continue;
     const value = changes[field];
     if (!validMoney(value)) return fail([`${label}: нужно число не меньше нуля`]);
+    const linked = before[source];
+    if (linked && value !== null) {
+      next[source] = { ...linked, amount: value };
+      continue;
+    }
     delete next[source];
     if (field === "price") next.price = value ?? 0;
     else if (value === null) delete next[field];
     else next[field] = value;
+  }
+  if (ROW_MONEY_FIELDS.some(({ field, source }) => field in changes && next[source])) {
+    next = (await relinkInput(next)) as Product;
   }
 
   if ("storageCode" in changes) {

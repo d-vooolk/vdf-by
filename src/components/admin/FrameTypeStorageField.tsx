@@ -64,7 +64,7 @@ export function FrameTypeStorageField({
           }}
           aria-invalid={Boolean(problem) || undefined}
           aria-label={`Складской номер типа ${type}`}
-          className="field tnum w-16 py-1 text-sm aria-invalid:border-red-400 sm:w-20"
+          className="field tnum h-[2.125rem] w-16 py-0 text-sm aria-invalid:border-red-400 sm:w-20"
         />
       </label>
       <button
@@ -72,7 +72,7 @@ export function FrameTypeStorageField({
         disabled={pending || !changed}
         title="Сохранить складской номер"
         aria-label="Сохранить складской номер"
-        className="btn-primary px-2 py-1.5 disabled:opacity-30"
+        className="btn-primary h-[2.125rem] px-2 py-0 disabled:opacity-30"
       >
         <CheckIcon className="h-4 w-4" />
       </button>
@@ -80,7 +80,7 @@ export function FrameTypeStorageField({
         <PrintLabelButton
           target={{ categoryId, type }}
           layout="storage"
-          className="p-1.5 text-brand-500 hover:text-brand-900"
+          className="h-[2.125rem] px-2 py-0 text-brand-500 hover:text-brand-900"
         />
       )}
     </form>

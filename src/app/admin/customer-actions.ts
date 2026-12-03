@@ -110,3 +110,39 @@ export async function editCustomerAction(
   const result = editCustomer(customerId, { name, phone, address });
   return result.ok ? ok() : fail([result.error]);
 }
+
+export type CustomerRole = "retail" | "wholesale" | "plus20" | "rejected" | "staff" | "seller";
+
+const CUSTOMER_ROLES: readonly CustomerRole[] = ["retail", "wholesale", "plus20", "rejected", "staff", "seller"];
+
+export async function setCustomerRoleAction(customerId: number, role: CustomerRole): Promise<FormState> {
+  await requireAdmin();
+  if (!CUSTOMER_ROLES.includes(role)) return fail(["Неизвестный статус"]);
+  const customer = getCustomerById(customerId);
+  if (!customer) return fail(["Покупатель не найден"]);
+
+  if (role === "seller") {
+    setCustomerSeller(customerId, true);
+    return ok();
+  }
+  if (role === "staff") {
+    setCustomerStaff(customerId, true);
+    setCustomerSeller(customerId, false);
+    return ok();
+  }
+  if (customer.staff) setCustomerStaff(customerId, false);
+  if (role === "retail") {
+    setWholesaleStatus(customerId, "none");
+    return ok();
+  }
+  if (role === "rejected") {
+    setWholesaleStatus(customerId, "rejected");
+    return ok();
+  }
+  const tier: WholesaleTier = role === "plus20" ? "plus20" : "base";
+  if (customer.wholesaleStatus === "approved" && !customer.staff) {
+    setWholesaleTier(customerId, tier);
+    return ok();
+  }
+  return setWholesaleStatusAction(customerId, "approved", tier);
+}

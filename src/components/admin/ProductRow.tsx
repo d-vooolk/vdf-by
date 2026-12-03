@@ -7,7 +7,7 @@ import { saveProductRowAction, type ProductRowChanges } from "@/app/admin/produc
 import { PrintLabelButton } from "@/components/admin/PrintLabelButton";
 import { CheckIcon } from "@/components/icons";
 import type { ProductsView } from "@/lib/admin-prefs";
-import { FOREIGN_CURRENCIES, type MoneySource } from "@/lib/currency";
+import { FOREIGN_CURRENCIES, linkedByn, type CurrencyRates, type MoneySource } from "@/lib/currency";
 import { type ProductBrief } from "@/lib/product-store";
 import type { SideStock } from "@/lib/variant";
 
@@ -37,6 +37,16 @@ const VIEW_FIELDS: Record<ProductsView, RowField[]> = {
   warehouse: ["storageCode", "stockQty"],
 };
 
+const SOURCE_FIELDS = {
+  costPrice: "costSource",
+  price: "priceSource",
+  wholesalePrice: "wholesaleSource",
+} as const;
+
+type MoneyField = keyof typeof SOURCE_FIELDS;
+
+const isMoneyField = (field: RowField): field is MoneyField => field in SOURCE_FIELDS;
+
 const FIELD_LABELS: Record<RowField, string> = {
   costPrice: "себест.",
   price: "розница",
@@ -54,10 +64,17 @@ interface ProductRowProps {
   view: ProductsView;
   currencySymbol: string;
   frameLocked: boolean;
+  rates: CurrencyRates;
+}
+
+function sourceOf(product: ProductBrief, field: RowField): MoneySource | null {
+  return isMoneyField(field) ? product[SOURCE_FIELDS[field]] : null;
 }
 
 function storedValue(product: ProductBrief, field: RowField): string {
   if (field === "storageCode") return product.storageCode;
+  const source = sourceOf(product, field);
+  if (source) return String(source.amount);
   const value = field === "price" ? (product.price > 0 ? product.price : null) : product[field];
   return value === null ? "" : String(value);
 }
@@ -74,9 +91,15 @@ function parseField(field: RowField, text: string): number | string | null | und
 
 function linkedNote(source: MoneySource | null): string {
   return source
-    ? ` Сейчас по курсу из ${source.amount} ${FOREIGN_CURRENCIES[source.currency]} — правка здесь отвяжет от курса.`
+    ? ` Сумма в ${FOREIGN_CURRENCIES[source.currency]}, в рубли пересчитывается по курсу каждый день.`
     : "";
 }
+
+function formatByn(value: number): string {
+  return value.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+}
+
+const CONTROL_HEIGHT = "h-[2.125rem]";
 
 export function ProductRow({
   product,
@@ -87,6 +110,7 @@ export function ProductRow({
   view,
   currencySymbol,
   frameLocked,
+  rates,
 }: ProductRowProps) {
   const fields = VIEW_FIELDS[view];
   const [pending, startTransition] = useTransition();
@@ -163,6 +187,17 @@ export function ProductRow({
     ...invalidSides.map((side) => SIDE_LABELS[side]),
   ];
 
+  const linked = fields.some((field) => sourceOf(product, field));
+
+  const bynOf = (field: RowField, text: string): string | null => {
+    const source = sourceOf(product, field);
+    if (!source || !isMoneyField(field)) return null;
+    const amount = parseField(field, text);
+    if (typeof amount !== "number") return null;
+    const byn = linkedByn(field, source.currency, amount, rates);
+    return byn === null ? null : `= ${formatByn(byn)} ${currencySymbol}`;
+  };
+
   const commit = () => {
     if (invalidLabels.length) {
       setError(`Проверьте поля: ${invalidLabels.join(", ")}`);
@@ -188,9 +223,9 @@ export function ProductRow({
     // названием и уезжают под него, а не пропадают совсем — править остатки
     // с телефона на складе удобнее, чем с ноутбука.
     <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors sm:px-4 ${
-        pending ? "opacity-60" : ""
-      } ${selected ? "bg-brand-50" : ""}`}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-2.5 transition-colors sm:px-4 ${
+        linked ? "pb-5" : "pb-2.5"
+      } ${pending ? "opacity-60" : ""} ${selected ? "bg-brand-50" : ""}`}
     >
       <input
         type="checkbox"
@@ -285,12 +320,12 @@ export function ProductRow({
                         }
                       }}
                       aria-invalid={invalidSides.includes(side) || undefined}
-                      className="field tnum w-12 py-1.5 text-right text-sm aria-invalid:border-red-400"
+                      className={`field tnum ${CONTROL_HEIGHT} w-12 py-0 text-right text-sm aria-invalid:border-red-400`}
                     />
                   </label>
                 ))}
                 <span
-                  className="tnum self-center pt-3 text-xs text-brand-400"
+                  className={`tnum flex ${CONTROL_HEIGHT} items-center text-xs text-brand-400`}
                   title="Полных пар — меньшее из правых и левых"
                 >
                   пар {pairs}
@@ -300,8 +335,16 @@ export function ProductRow({
           }
           const disabled = Boolean(disabledReason(field));
           const text = disabled ? storedValue(product, field) : textOf(field);
+          const source = sourceOf(product, field);
           const suffix =
-            field === "stockQty" ? "шт." : field === "storageCode" ? "" : currencySymbol;
+            field === "stockQty"
+              ? "шт."
+              : field === "storageCode"
+                ? ""
+                : source
+                  ? FOREIGN_CURRENCIES[source.currency]
+                  : currencySymbol;
+          const byn = bynOf(field, text);
           return (
             <Fragment key={field}>
               <label className="block shrink-0" title={titleOf(field)}>
@@ -325,7 +368,7 @@ export function ProductRow({
                       if (event.key === "Escape") reset(field);
                     }}
                     aria-invalid={invalid.includes(field) || undefined}
-                    className={`field tnum w-[4.5rem] py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 sm:w-24 ${
+                    className={`field tnum ${CONTROL_HEIGHT} w-[4.5rem] py-0 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 sm:w-24 ${
                       field === "storageCode" ? "" : "pr-7 text-right sm:pr-9"
                     }`}
                   />
@@ -334,13 +377,18 @@ export function ProductRow({
                       {suffix}
                     </span>
                   )}
+                  {byn && (
+                    <span className="tnum pointer-events-none absolute top-full right-0 mt-0.5 text-[10px] leading-tight whitespace-nowrap text-brand-500">
+                      {byn}
+                    </span>
+                  )}
                 </span>
               </label>
               {field === "storageCode" && product.storageCode && (
                 <PrintLabelButton
                   target={{ productId: product.id }}
                   layout="storage"
-                  className="px-2 py-1.5"
+                  className={`${CONTROL_HEIGHT} px-2 py-0`}
                 />
               )}
             </Fragment>
@@ -351,13 +399,12 @@ export function ProductRow({
           disabled={(!changed && !invalidLabels.length) || pending}
           title="Сохранить"
           aria-label="Сохранить изменения строки"
-          className="btn-primary h-[2.125rem] shrink-0 px-2 py-0 disabled:opacity-30"
+          className={`btn-primary ${CONTROL_HEIGHT} shrink-0 px-2 py-0 disabled:opacity-30`}
         >
           <CheckIcon className="h-4 w-4" />
         </button>
+        <PrintLabelButton target={{ productId: product.id }} className={`${CONTROL_HEIGHT} px-2 py-0`} />
       </form>
-
-      <PrintLabelButton target={{ productId: product.id }} className="self-end px-2 py-1.5" />
     </div>
   );
 }

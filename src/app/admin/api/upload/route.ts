@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { getAdmin } from "@/lib/auth";
+import { heicToJpeg, isHeicUpload, jpegName, looksLikeHeic } from "@/lib/heic";
 import { ACCEPTED } from "@/lib/image-pipeline.mjs";
 import { storeImage } from "@/lib/image-store";
 import { revalidateImages } from "@/lib/revalidate";
@@ -71,16 +72,19 @@ export async function POST(request: Request) {
     }
 
     const extension = path.extname(file.name).slice(1).toLowerCase();
-    if (!ACCEPTED.has(extension)) {
-      problems.push(`${file.name}: поддерживаются jpg, png, webp и avif`);
-      continue;
-    }
 
     try {
+      const raw = Buffer.from(await file.arrayBuffer());
+      const heic = isHeicUpload(extension, file.type) || (!ACCEPTED.has(extension) && looksLikeHeic(raw));
+      if (!heic && !ACCEPTED.has(extension)) {
+        problems.push(`${file.name}: поддерживаются jpg, png, webp, avif и heic`);
+        continue;
+      }
+
       const stored = await storeImage({
-        source: Buffer.from(await file.arrayBuffer()),
+        source: heic ? await heicToJpeg(raw) : raw,
         folder,
-        filename: file.name,
+        filename: heic ? jpegName(file.name) : file.name,
       });
 
       if (!stored) {

@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
   // а готовые файлы раздаёт nginx напрямую из public/img.
   images: { unoptimized: true },
 
+  serverExternalPackages: ["heic-decode", "libheif-js"],
+
   // Ошибки типов должны валить сборку, а не уезжать в прод.
   // Линт в Next 16 из сборки вынесен — он запускается отдельно: npm run check
   typescript: { ignoreBuildErrors: false },

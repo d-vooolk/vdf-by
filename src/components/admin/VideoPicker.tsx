@@ -148,14 +148,21 @@ async function withBrowserPoster(
   return video;
 }
 
+export interface VideoBatch {
+  id: number;
+  files: File[];
+}
+
 export function VideoPicker({
   value,
   onChange,
   folder,
+  incoming,
 }: {
   value: ProductVideo[];
   onChange: (value: ProductVideo[]) => void;
   folder: string;
+  incoming?: VideoBatch | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -171,7 +178,14 @@ export function VideoPicker({
 
   const full = value.length >= MAX_VIDEOS;
 
-  async function upload(files: FileList | null) {
+  const handledBatch = useRef(incoming?.id ?? 0);
+  useEffect(() => {
+    if (!incoming || incoming.id === handledBatch.current) return;
+    handledBatch.current = incoming.id;
+    void upload(incoming.files);
+  });
+
+  async function upload(files: ArrayLike<File> | null) {
     if (!files?.length) return;
     const failures: string[] = [];
     const picked = Array.from(files)
@@ -279,6 +293,7 @@ export function VideoPicker({
         </span>
       </div>
       <p className="mb-2 text-xs text-brand-400">
+        {incoming !== undefined && "Загружается кнопкой «Загрузить с компьютера» вместе с фото. "}
         Любое видео, в том числе mov с айфона, до {MAX_VIDEO_MB} МБ. Сервер
         перекодирует его в mp4 до 1080p и возьмёт обложку из первой секунды.
         На странице товара видео встаёт в галерею после фото.
@@ -322,14 +337,16 @@ export function VideoPicker({
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={uploading || full}
-        className="btn-secondary py-2 text-sm"
-      >
-        {uploading ? "Загружаем видео…" : "Загрузить видео"}
-      </button>
+      {incoming === undefined && (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading || full}
+          className="btn-secondary py-2 text-sm"
+        >
+          {uploading ? "Загружаем видео…" : "Загрузить видео"}
+        </button>
+      )}
       <input
         ref={inputRef}
         type="file"

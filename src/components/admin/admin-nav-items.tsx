@@ -53,6 +53,7 @@ export const EXTRA_GROUPS: NavGroup[] = [
       { href: "/admin/articles/", label: "Статьи", icon: DocumentIcon },
       { href: "/admin/composer/", label: "Генератор картинок", icon: ImagePlusIcon },
       { href: "/admin/ai/", label: "Нейросеть для текста", icon: SparkIcon },
+      { href: "/admin/prompts/", label: "Промпты для нейронки", icon: ListIcon },
     ],
   },
   {

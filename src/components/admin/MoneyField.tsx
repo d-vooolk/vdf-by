@@ -100,21 +100,8 @@ export function MoneyField({
     };
   }, [currency, rates]);
 
-  let note = hint ?? "";
-  if (currency !== "BYN") {
-    if (rate) {
-      const shown = value === null ? "—" : formatPrice(value, currencySymbol);
-      note = `= ${shown} по курсу НБРБ ${describeRate(currency, rate)}. ${
-        linked
-          ? "Пересчитывается каждый день, сумма в валюте не меняется"
-          : "Сохранится в рублях и дальше от курса не зависит"
-      }`;
-    } else if (ratesFailed) {
-      note = "Не удалось получить курс НБРБ — попробуйте ещё раз или введите сумму в рублях";
-    } else {
-      note = "Загружаем курс НБРБ…";
-    }
-  }
+  const note = currency === "BYN" ? hint : ratesFailed ? "Не удалось получить курс НБРБ — введите сумму в рублях" : "";
+  const converted = rate && value !== null ? formatPrice(value, currencySymbol) : rate ? "—" : "…";
 
   return (
     <div>
@@ -139,14 +126,23 @@ export function MoneyField({
       {currency === "BYN" ? (
         <NumberInput value={value} onChange={(next) => onChange(next, null)} placeholder={placeholder} />
       ) : (
-        <NumberInput
-          value={amount}
-          onChange={(next) => {
-            setAmount(next);
-            emit({ currency, amount: next, linked });
-          }}
-          placeholder={`сумма в ${FOREIGN_CURRENCIES[currency]}`}
-        />
+        <div className="flex">
+          <NumberInput
+            value={amount}
+            onChange={(next) => {
+              setAmount(next);
+              emit({ currency, amount: next, linked });
+            }}
+            placeholder={`сумма в ${FOREIGN_CURRENCIES[currency]}`}
+            className="field tnum min-w-0 flex-1 rounded-r-none"
+          />
+          <span
+            title={rate ? `По курсу НБРБ ${describeRate(currency, rate)}` : undefined}
+            className="tnum flex shrink-0 items-center rounded-r-control border border-l-0 border-brand-200 bg-brand-50 px-3 text-sm whitespace-nowrap text-brand-500"
+          >
+            {converted}
+          </span>
+        </div>
       )}
 
       {currency !== "BYN" && (

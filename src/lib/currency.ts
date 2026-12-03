@@ -121,6 +121,14 @@ export function roundingFor(currency: ForeignCurrency, rounding: Rounding): Roun
   return currency === "USD" ? "ruble" : rounding;
 }
 
+export type LinkedField = (typeof LINKED_FIELDS)[number]["value"];
+
+export function linkedByn(field: LinkedField, currency: ForeignCurrency, amount: number, rates: CurrencyRates): number | null {
+  const rate = rates[currency];
+  const rounding = LINKED_FIELDS.find((entry) => entry.value === field)?.rounding ?? "ruble";
+  return rate ? convertToByn(amount, rate.rate, roundingFor(currency, rounding)) : null;
+}
+
 export function relinkValues<T extends LinkedValues>(values: T, rates: CurrencyRates): T {
   const next = { ...values };
   for (const field of LINKED_FIELDS) {

@@ -8,6 +8,7 @@ import { PlusIcon } from "@/components/icons";
 import { FRAME_TYPES_VIEW_COOKIE, parseProductsView } from "@/lib/admin-prefs";
 import { formatNumber } from "@/components/admin/SeoParts";
 import { getSite } from "@/lib/catalog";
+import { currentRates } from "@/lib/linked-prices";
 import { buildFrameSku } from "@/lib/frame-sku";
 import {
   defaultFrameCategory,
@@ -50,6 +51,7 @@ export default async function FrameTypesPage({ searchParams }: PageProps) {
   }));
   const categoryQuery = `?category=${encodeURIComponent(categoryId)}`;
 
+  const rates = view === "wholesale" ? await currentRates() : { RUB: null, USD: null };
   const title = (
     <h1 className="text-xl font-semibold text-brand-900">
       Типы рамок <span className="tnum text-base font-medium text-brand-400">{summaries.length}</span>
@@ -93,6 +95,7 @@ export default async function FrameTypesPage({ searchParams }: PageProps) {
           initialStockOnly={params.stock === "1"}
           view={view}
           currencySymbol={site.currencySymbol}
+          rates={rates}
           title={title}
           actions={actions}
         />

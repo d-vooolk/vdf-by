@@ -405,18 +405,22 @@ export function CategoryForm({
         title="Вопросы и ответы"
         note="Общие вопросы по разделу: показываются только на его странице и уходят в разметку. На страницах подбора по автомобилю вопросы свои, они собираются из товаров под конкретную машину."
       >
-        <FaqEditor value={draft.faq ?? []} onChange={(faq) => patch({ faq })} />
-
-        <FaqTool
-          settings={ai}
-          product={aiCategory}
-          onGenerate={(items) =>
-            patch({
-              faq: [
-                ...(draft.faq ?? []).filter((item) => item.q.trim() || item.a.trim()),
-                ...items,
-              ],
-            })
+        <FaqEditor
+          value={draft.faq ?? []}
+          onChange={(faq) => patch({ faq })}
+          actions={
+            <FaqTool
+              settings={ai}
+              product={aiCategory}
+              onGenerate={(items) =>
+                patch({
+                  faq: [
+                    ...(draft.faq ?? []).filter((item) => item.q.trim() || item.a.trim()),
+                    ...items,
+                  ],
+                })
+              }
+            />
           }
         />
       </Section>

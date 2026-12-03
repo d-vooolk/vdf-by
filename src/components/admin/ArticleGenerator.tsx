@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 import { createArticleDraftAction } from "@/app/admin/article-actions";
-import { PromptEditor, usePrompt, type AiSettings } from "@/components/admin/AiTools";
+import type { AiSettings } from "@/components/admin/AiTools";
 import { Field, Problems, Section } from "@/components/admin/form-parts";
 import { AlertIcon, SpinnerIcon } from "@/components/icons";
 import { streamArticle, type ArticlePhase } from "@/lib/article-stream";
@@ -22,7 +22,6 @@ const TOPIC_EXAMPLES = [
 
 export function ArticleGenerator({ ai }: ArticleGeneratorProps) {
   const router = useRouter();
-  const prompt = usePrompt(ai, "article");
   const [topic, setTopic] = useState("");
   const [keyword, setKeyword] = useState("");
   const [notes, setNotes] = useState("");
@@ -59,7 +58,7 @@ export function ArticleGenerator({ ai }: ArticleGeneratorProps) {
 
     try {
       const result = await streamArticle(
-        { mode: "write", topic, keyword, notes, prompt: prompt.text },
+        { mode: "write", topic, keyword, notes },
         {
           onText: (current, text) => {
             if (phaseRef.current !== current) {
@@ -201,8 +200,6 @@ export function ArticleGenerator({ ai }: ArticleGeneratorProps) {
             {error}
           </p>
         )}
-
-        <PromptEditor task="article" settings={ai} prompt={prompt} />
       </Section>
 
       {preview && (

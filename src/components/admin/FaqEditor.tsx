@@ -14,9 +14,11 @@ export function cleanFaq(items: FaqItem[] | undefined): FaqItem[] | undefined {
 export function FaqEditor({
   value,
   onChange,
+  actions,
 }: {
   value: FaqItem[];
   onChange: (value: FaqItem[]) => void;
+  actions?: React.ReactNode;
 }) {
   const update = (index: number, patch: Partial<FaqItem>) =>
     onChange(value.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -55,13 +57,16 @@ export function FaqEditor({
         </div>
       ))}
 
-      <button
-        type="button"
-        onClick={() => onChange([...value, { q: "", a: "" }])}
-        className="btn-secondary py-2 text-sm"
-      >
-        + Вопрос
-      </button>
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          onClick={() => onChange([...value, { q: "", a: "" }])}
+          className="btn-secondary shrink-0 py-2 text-sm whitespace-nowrap"
+        >
+          + Вопрос
+        </button>
+        {actions}
+      </div>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export function FrameTypeStockField({
           }}
           placeholder="—"
           integer
-          className="field tnum w-14 py-1 text-sm sm:w-20"
+          className="field tnum h-[2.125rem] w-14 py-0 text-sm sm:w-20"
         />
       </label>
       <button
@@ -62,7 +62,7 @@ export function FrameTypeStockField({
         disabled={pending || !changed}
         title="Сохранить остаток"
         aria-label={`Сохранить остаток типа ${type}`}
-        className="btn-primary px-2 py-1.5 disabled:opacity-30"
+        className="btn-primary h-[2.125rem] px-2 py-0 disabled:opacity-30"
       >
         <CheckIcon className="h-4 w-4" />
       </button>

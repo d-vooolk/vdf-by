@@ -37,7 +37,7 @@ import {
   type Selection,
   type VariantProduct,
 } from "@/lib/variant";
-import { useAccount, useStaffPrices, useStockVisible, useWholesalePrice } from "@/store/account";
+import { useAccount, useStockVisible, useWholesalePrice } from "@/store/account";
 import {
   lineLimit,
   NO_MORE_STOCK,
@@ -61,6 +61,14 @@ export type PurchaseProduct = VariantProduct &
   Pick<Product, "title" | "unit" | "stockQty" | "videos">;
 
 const SWIPE_CLOSE_PX = 90;
+
+function shortUnit(unit: string | undefined): string {
+  return (unit ?? "").trim().replace(/^комплект/i, "комп").replace(/^шт\.$/i, "шт");
+}
+const SLIDE_GAP_PX = 24;
+const SLIDE_COMMIT_SHARE = 0.25;
+const SLIDE_FLICK_SPEED = 0.4;
+const SLIDE_FALLBACK_MS = 600;
 
 interface ProductPurchaseProps {
   product: PurchaseProduct;
@@ -185,7 +193,6 @@ export function ProductPurchase({
   const priced = hasPrice(variant.price);
   const wholesale = useWholesalePrice(variant.key);
   const signedIn = useAccount((state) => state.status === "customer");
-  const staffPrices = useStaffPrices();
   const stockVisible = useStockVisible();
 
   /*
@@ -233,6 +240,7 @@ export function ProductPurchase({
 
   const mainPath = gallery[index];
   const mainEntry = images[mainPath] ?? null;
+  const unitLabel = priced ? shortUnit(product.unit) : "";
   const altText = `${product.title}${variant.label ? `, ${variant.label}` : ""}`;
 
   /**
@@ -272,6 +280,36 @@ export function ProductPurchase({
     };
   }, [lightbox]);
 
+  const [slideX, setSlideX] = useState(0);
+  const [sliding, setSliding] = useState(false);
+  const pendingStep = useRef(0);
+
+  const slideDistance = () => window.innerWidth + SLIDE_GAP_PX;
+  const finishSlide = () => {
+    const direction = pendingStep.current;
+    pendingStep.current = 0;
+    setSliding(false);
+    setSlideX(0);
+    if (direction) step(direction);
+  };  const slide = (direction: number) => {
+    if (count < 2 || pendingStep.current) return;
+    if (!direction) {
+      setSliding(true);
+      setSlideX(0);
+      return;
+    }
+    pendingStep.current = direction;
+    setSliding(true);
+    setSlideX(-direction * slideDistance());
+    window.setTimeout(() => {
+      if (pendingStep.current === direction) finishSlide();
+    }, SLIDE_FALLBACK_MS);
+  };
+  const slideRef = useRef(slide);
+  useEffect(() => {
+    slideRef.current = slide;
+  });
+
   // Escape закрывает фото на весь экран, стрелки листают галерею — на
   // полноэкранном просмотре это первое, что пробует человек с клавиатурой.
   useEffect(() => {
@@ -279,12 +317,8 @@ export function ProductPurchase({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightbox(false);
       if (count < 2) return;
-      if (event.key === "ArrowRight") {
-        setActive((current) => shift(current, galleryKey, count, 1));
-      }
-      if (event.key === "ArrowLeft") {
-        setActive((current) => shift(current, galleryKey, count, -1));
-      }
+      if (event.key === "ArrowRight") slideRef.current(1);
+      if (event.key === "ArrowLeft") slideRef.current(-1);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -292,8 +326,9 @@ export function ProductPurchase({
 
   // Свайп по фото на телефоне. Порог в 40 пикселей отсекает дрожание
   // пальца при обычном нажатии, чтобы оно не пролистывало галерею.
-  const touchStart = useRef<{ x: number; y: number; vertical: boolean | null } | null>(null);
+  const touchStart = useRef<{ x: number; y: number; time: number; vertical: boolean | null } | null>(null);
   const [dragY, setDragY] = useState(0);
+
 
   const cartItem = {
     key: variant.key,
@@ -325,7 +360,14 @@ export function ProductPurchase({
   const awaitingChoice = product.optionGroups.length > 0 && chosen === null && !search;
   const showBuyBar = priced && variant.inStock && !orderRowVisible && !lightbox;
   const onTouchStart = (event: React.TouchEvent) => {
-    touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY, vertical: null };
+    if (pendingStep.current) return;
+    touchStart.current = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      time: event.timeStamp,
+      vertical: null,
+    };
+    setSliding(false);
   };
   const onTouchMove = (event: React.TouchEvent) => {
     const start = touchStart.current;
@@ -334,6 +376,7 @@ export function ProductPurchase({
     const dy = event.touches[0].clientY - start.y;
     if (start.vertical === null && Math.hypot(dx, dy) > 10) start.vertical = Math.abs(dy) > Math.abs(dx);
     if (start.vertical) setDragY(Math.max(0, dy));
+    else if (start.vertical === false) setSlideX(count < 2 ? dx / 3 : dx);
   };
   const onTouchEnd = (event: React.TouchEvent) => {
     const start = touchStart.current;
@@ -345,8 +388,11 @@ export function ProductPurchase({
       if (dy > SWIPE_CLOSE_PX) setLightbox(false);
       return;
     }
-    const shift = event.changedTouches[0].clientX - start.x;
-    if (Math.abs(shift) > 40) step(shift < 0 ? 1 : -1);
+    const dx = event.changedTouches[0].clientX - start.x;
+    const velocity = dx / Math.max(1, event.timeStamp - start.time);
+    const far = Math.abs(dx) > window.innerWidth * SLIDE_COMMIT_SHARE;
+    const flick = Math.abs(velocity) > SLIDE_FLICK_SPEED && Math.abs(dx) > 20;
+    slide(count > 1 && (far || flick) ? (dx < 0 ? 1 : -1) : 0);
   };
 
   return (
@@ -464,17 +510,16 @@ export function ProductPurchase({
             <>
               <span className="tnum text-3xl font-semibold text-green-800">
                 {formatPrice(wholesale, currencySymbol)}
+                {unitLabel && <span className="ml-1 text-lg font-normal text-brand-400">/ {unitLabel}</span>}
               </span>
               <span className="tnum text-lg text-brand-300 line-through">
                 {formatPrice(variant.price, currencySymbol)}
-              </span>
-              <span className="badge bg-green-50 text-green-800">
-                {staffPrices ? "цена для сотрудника" : "оптовая цена"}
               </span>
             </>
           ) : priced ? (
             <span className="tnum text-3xl font-semibold text-brand-900">
               {formatPrice(variant.price, currencySymbol)}
+              {unitLabel && <span className="ml-1 text-lg font-normal text-brand-400">/ {unitLabel}</span>}
             </span>
           ) : (
             <>
@@ -496,9 +541,9 @@ export function ProductPurchase({
               </span>
             </>
           )}
-          {priced && product.unit && (
-            <span className="w-full text-sm text-brand-400">
-              цена за {product.unit}
+          {variant.sku && (
+            <span className="w-full text-sm text-brand-500">
+              Артикул: <span className="tnum font-medium text-brand-700">{variant.sku}</span>
             </span>
           )}
         </div>
@@ -564,10 +609,6 @@ export function ProductPurchase({
           );
         })}
         </div>
-
-        {variant.sku && (
-          <p className="mb-5 text-xs text-brand-400">Артикул: {variant.sku}</p>
-        )}
 
         {/* --------------------------- Заказ ---------------------------- */}
         {!priced && phone && (
@@ -757,7 +798,7 @@ export function ProductPurchase({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  step(-1);
+                  slide(-1);
                 }}
                 className="absolute left-2 z-10 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 sm:left-6"
                 aria-label="Предыдущее фото"
@@ -768,7 +809,7 @@ export function ProductPurchase({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  step(1);
+                  slide(1);
                 }}
                 className="absolute right-2 z-10 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 sm:right-6"
                 aria-label="Следующее фото"
@@ -790,20 +831,45 @@ export function ProductPurchase({
             onTouchCancel={() => {
               touchStart.current = null;
               setDragY(0);
+              slide(0);
             }}
             style={{
               transform: dragY ? `translateY(${dragY}px) scale(${Math.max(0.85, 1 - dragY / 1500)})` : undefined,
               transition: dragY ? "none" : "transform 0.2s ease",
             }}
-            className="flex max-h-full max-w-full touch-none items-center justify-center"
+            className="absolute inset-0 touch-none overflow-hidden"
           >
-            <Picture
-              entry={mainEntry}
-              alt={altText}
-              sizes="100vw"
-              priority
-              className="max-h-[85vh] max-w-full object-contain select-none"
-            />
+            <div
+              onTransitionEnd={(event) => {
+                if (event.target === event.currentTarget) finishSlide();
+              }}
+              style={{
+                transform: `translate3d(${slideX}px, 0, 0)`,
+                transition: sliding ? "transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1)" : "none",
+              }}
+              className="absolute inset-0"
+            >
+              {(count > 1 ? [-1, 0, 1] : [0]).map((offset) => {
+                const entry = images[gallery[(index + offset + count) % count]] ?? null;
+                return (
+                  <div
+                    key={offset}
+                    className="absolute inset-y-0 flex w-full items-center justify-center p-4"
+                    style={{ left: `calc(${offset * 100}% + ${offset * SLIDE_GAP_PX}px)` }}
+                  >
+                    {entry && (
+                      <Picture
+                        entry={entry}
+                        alt={altText}
+                        sizes="100vw"
+                        priority
+                        className="max-h-[85vh] max-w-full object-contain select-none"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

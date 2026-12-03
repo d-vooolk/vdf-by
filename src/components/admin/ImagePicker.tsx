@@ -69,6 +69,13 @@ interface ImagePickerProps {
   thumbs?: Record<string, string>;
   onThumbs?: (pairs: Record<string, string>) => void;
   removableBackground?: boolean;
+  onVideos?: (files: File[]) => void;
+}
+
+const VIDEO_EXTENSION = /\.(mov|mp4|m4v|mkv|avi|3gp|webm)$/i;
+
+function isVideoFile(file: File): boolean {
+  return file.type.startsWith("video/") || VIDEO_EXTENSION.test(file.name);
 }
 
 export function ImagePicker({
@@ -81,6 +88,7 @@ export function ImagePicker({
   thumbs,
   onThumbs,
   removableBackground = false,
+  onVideos,
 }: ImagePickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -112,7 +120,10 @@ export function ImagePicker({
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    const picked = Array.from(files).slice(0, max - value.length);
+    const all = Array.from(files);
+    const videos = onVideos ? all.filter(isVideoFile) : [];
+    if (videos.length) onVideos?.(videos);
+    const picked = all.filter((file) => !videos.includes(file)).slice(0, max - value.length);
     if (!picked.length) return;
 
     setUploading(true);
@@ -304,12 +315,12 @@ export function ImagePicker({
         </ul>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          disabled={uploading || full}
-          className="btn-secondary py-2 text-sm"
+          disabled={uploading || (full && !onVideos)}
+          className="btn-secondary min-w-0 flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5"
         >
           {uploading ? (
             <>
@@ -317,7 +328,9 @@ export function ImagePicker({
               Загружаем…
             </>
           ) : (
-            "Загрузить с компьютера"
+            <>
+              Загрузить<span className="max-sm:hidden"> с компьютера</span>
+            </>
           )}
         </button>
 
@@ -325,7 +338,7 @@ export function ImagePicker({
           type="button"
           onClick={() => setBrowsing(true)}
           disabled={full}
-          className="btn-ghost py-2 text-sm"
+          className="btn-ghost min-w-0 flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5"
         >
           Выбрать из загруженных
         </button>
@@ -333,7 +346,7 @@ export function ImagePicker({
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept={`image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif${onVideos ? ",video/*,.mov,.m4v,.mkv,.avi,.3gp" : ""}`}
           multiple={max > 1}
           hidden
           onChange={(event) => upload(event.target.files)}

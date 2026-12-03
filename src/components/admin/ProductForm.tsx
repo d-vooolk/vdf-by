@@ -15,13 +15,12 @@ import { ImagePicker, UploadTrackerContext } from "@/components/admin/ImagePicke
 import { MoneyField } from "@/components/admin/MoneyField";
 import { OptionGroupsEditor } from "@/components/admin/OptionGroupsEditor";
 import { PrintLabelButton } from "@/components/admin/PrintLabelButton";
-import { VideoPicker } from "@/components/admin/VideoPicker";
+import { VideoPicker, type VideoBatch } from "@/components/admin/VideoPicker";
 import {
   Field,
   NumberInput,
   Problems,
   Section,
-  SlugField,
   Suggest,
 } from "@/components/admin/form-parts";
 import { CopyIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
@@ -34,7 +33,7 @@ import { buildProductSku, productSkuBase } from "@/lib/sku";
 import { DESCRIPTION_LIMIT, productSnippet, TITLE_LIMIT } from "@/lib/snippet";
 import { toSlug } from "@/lib/slug.mjs";
 import { optionStockTotal, stockedByQty } from "@/lib/variant";
-import { LockedField, SpecsEditor, Margin, Checkbox } from "./product-form-parts";
+import { LockedField, SpecsEditor, Margin } from "./product-form-parts";
 
 /**
  * Карточка товара.
@@ -130,6 +129,8 @@ export function ProductForm({
 
   const money = (value: number | null | undefined) =>
     value !== null && value !== undefined && value > 0 ? formatPrice(value, currencySymbol) : "—";
+
+  const [videoBatch, setVideoBatch] = useState<VideoBatch | null>(null);
 
   const patch = (changes: Partial<Product>) => {
     setDraft((current) => ({ ...current, ...changes }));
@@ -359,6 +360,7 @@ export function ProductForm({
             className="field"
             placeholder="Линзы Hella 3R G5 Bi-Xenon"
           />
+          <span className="tnum mt-1 block truncate text-xs text-brand-400">/product/{draft.slug || "…"}/</span>
         </Field>
 
         <div>
@@ -444,7 +446,7 @@ export function ProductForm({
           </Field>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {frameType ? (
             <LockedField label="Цена розницы" value={money(draft.price > 0 ? draft.price : null)} />
           ) : (
@@ -461,7 +463,7 @@ export function ProductForm({
             />
           )}
 
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <Margin
               kind="retail"
               price={draft.price}
@@ -472,7 +474,7 @@ export function ProductForm({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {frameType ? (
             <LockedField label="Оптовая цена" value={money(draft.wholesalePrice)} />
           ) : (
@@ -490,7 +492,7 @@ export function ProductForm({
             />
           )}
 
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <Margin
               kind="wholesale"
               price={draft.wholesalePrice ?? 0}
@@ -617,59 +619,10 @@ export function ProductForm({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-5">
-          <Checkbox
-            checked={Boolean(draft.featured)}
-            onChange={(value) => patch({ featured: value })}
-            label="Показывать на главной"
-            hint="Блок «Выбирают чаще всего» строится по просмотрам; пока их мало — добирается отмеченными"
-          />
-        </div>
-      </Section>
-
-      {/* ------------------------ Адрес и код ------------------------ */}
-      <Section
-        title="Адрес страницы"
-        note={
-          creating
-            ? "Подставляются из названия. Поправьте сейчас — потом адрес лучше не трогать."
-            : "Адрес поменять можно — со старого встанет переадресация. Код (id) нельзя: он входит в ключ корзины."
-        }
-      >
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          <SlugField
-            label="Адрес (slug)"
-            value={draft.slug}
-            fromName={toSlug(draft.title)}
-            saved={creating ? undefined : initial.slug}
-            preview={(slug) => `/product/${slug || "…"}/`}
-            onChange={(slug) => patch({ slug: toSlug(slug) })}
-          />
-
-          <Field
-            label="Код (id)"
-            required
-            hint={
-              creating
-                ? "Внутренний, покупателю не виден"
-                : "Менять нельзя: код лежит в корзинах покупателей и в заказах"
-            }
-          >
-            <input
-              value={draft.id}
-              onChange={(event) => patch({ id: toSlug(event.target.value) })}
-              disabled={!creating}
-              className="field disabled:bg-brand-50 disabled:text-brand-400"
-            />
-          </Field>
-        </div>
       </Section>
 
       {/* --------------------------- Тексты -------------------------- */}
-      <Section
-        title="Описание"
-        note="Пустая строка разбивает текст на абзацы. Весь текст виден поисковикам и участвует в поиске по сайту, а первый абзац вдобавок идёт в описание страницы для выдачи — начните с одной-двух фраз о главном."
-      >
+      <Section title="Описание">
         <Field label="Описание">
           <textarea
             value={draft.description ?? ""}
@@ -698,6 +651,7 @@ export function ProductForm({
           thumbs={{ ...thumbs, ...importedThumbs }}
           label="Общая галерея"
           removableBackground
+          onVideos={(files) => setVideoBatch((current) => ({ id: (current?.id ?? 0) + 1, files }))}
         />
 
         <div className="flex flex-wrap gap-2">
@@ -737,6 +691,7 @@ export function ProductForm({
           value={draft.videos ?? []}
           onChange={(videos) => patch({ videos })}
           folder={folder}
+          incoming={videoBatch}
         />
       </Section>
 
@@ -816,18 +771,19 @@ export function ProductForm({
         <FaqEditor
           value={draft.faq ?? []}
           onChange={(faq) => patch({ faq })}
-        />
-
-        <FaqTool
-          settings={ai}
-          product={aiProduct}
-          onGenerate={(items) =>
-            patch({
-              faq: [
-                ...(draft.faq ?? []).filter((item) => item.q.trim() || item.a.trim()),
-                ...items,
-              ],
-            })
+          actions={
+            <FaqTool
+              settings={ai}
+              product={aiProduct}
+              onGenerate={(items) =>
+                patch({
+                  faq: [
+                    ...(draft.faq ?? []).filter((item) => item.q.trim() || item.a.trim()),
+                    ...items,
+                  ],
+                })
+              }
+            />
           }
         />
       </Section>
@@ -835,7 +791,6 @@ export function ProductForm({
       {/* --------------------------- Поиск --------------------------- */}
       <Section
         title="Поиск и SEO"
-        note="Пока текст не правили руками, он собирается сам из названия, цены и описания и обновляется вместе с ними. Если заголовок с ценой длиннее лимита, цена убирается."
       >
         <div>
           <Field
@@ -848,15 +803,6 @@ export function ProductForm({
               className="field"
             />
           </Field>
-          {!titleIsAuto && (
-            <button
-              type="button"
-              onClick={() => patch({ seoTitle: undefined })}
-              className="btn-ghost mt-1 py-1 text-xs"
-            >
-              Вернуть автоматический
-            </button>
-          )}
         </div>
 
         <div>
@@ -873,15 +819,6 @@ export function ProductForm({
               className="field resize-y"
             />
           </Field>
-          {!descriptionIsAuto && (
-            <button
-              type="button"
-              onClick={() => patch({ seoDescription: undefined })}
-              className="btn-ghost mt-1 py-1 text-xs"
-            >
-              Вернуть автоматическое
-            </button>
-          )}
         </div>
 
         <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4">

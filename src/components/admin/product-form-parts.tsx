@@ -113,7 +113,7 @@ export function Margin({
 
   return (
     <div
-      className={`flex h-full flex-col justify-center rounded-xl border px-4 py-3 ${
+      className={`flex h-full flex-col justify-center rounded-xl border px-3 py-2 sm:px-4 sm:py-3 ${
         good
           ? "border-green-200 bg-green-50 text-green-900"
           : "border-red-200 bg-red-50 text-red-900"
@@ -121,12 +121,12 @@ export function Margin({
     >
       <p className="text-sm font-semibold">
         {good ? "Прибыль" : "Убыток"} {text.title} {formatPrice(Math.abs(profit), currencySymbol)}
-        <span className="ml-2 font-normal opacity-80">
+        <span className="block font-normal opacity-80 sm:ml-2 sm:inline">
           маржа {formatPercent(margin)}
           {markup !== null && ` · наценка ${formatPercent(markup)}`}
         </span>
       </p>
-      <p className="mt-1 text-xs opacity-70">{hasOptions ? text.optionsNote : text.note}</p>
+      <p className="mt-1 text-xs opacity-70 max-sm:hidden">{hasOptions ? text.optionsNote : text.note}</p>
     </div>
   );
 }

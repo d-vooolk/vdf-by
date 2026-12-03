@@ -83,16 +83,16 @@ function TileRow({
                 : "border-brand-100 hover:border-brand-300"
             }`}
           >
-            <span className="block aspect-[4/3] w-full bg-brand-50">
+            <span className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden bg-brand-50">
               {category.thumb ? (
                 <img
                   src={category.thumb}
                   alt=""
                   loading="lazy"
-                  className="h-full w-full object-contain"
+                  className="absolute inset-0 h-full w-full object-contain"
                 />
               ) : (
-                <span className="flex h-full w-full items-center justify-center text-base font-semibold text-brand-200">
+                <span className="absolute inset-0 flex items-center justify-center text-base font-semibold text-brand-200">
                   {category.name.charAt(0)}
                 </span>
               )}

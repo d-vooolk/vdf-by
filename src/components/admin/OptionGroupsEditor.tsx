@@ -239,36 +239,38 @@ export function OptionGroupsEditor({
         );
       })}
 
-      <button
-        type="button"
-        onClick={() =>
-          onChange([
-            ...value,
-            {
-              id: value.length === 0 ? "socket" : `option-${value.length + 1}`,
-              name: "",
-              values: [],
-            },
-          ])
-        }
-        className="btn-secondary py-2 text-sm"
-      >
-        + Набор опций
-      </button>
-      {!hasSides && (
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={() =>
             onChange([
-              withPrices(withCountedStock(sidesGroup(sideBase)), 0),
-              ...value.map(withoutStockQty),
+              ...value,
+              {
+                id: value.length === 0 ? "socket" : `option-${value.length + 1}`,
+                name: "",
+                values: [],
+              },
             ])
           }
-          className="btn-secondary ml-2 py-2 text-sm"
+          className="btn-secondary min-w-0 flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5"
         >
-          + Стороны: правое, левое, пара
+          + Набор опций
         </button>
-      )}
+        {!hasSides && (
+          <button
+            type="button"
+            onClick={() =>
+              onChange([
+                withPrices(withCountedStock(sidesGroup(sideBase)), 0),
+                ...value.map(withoutStockQty),
+              ])
+            }
+            className="btn-secondary min-w-0 flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5"
+          >
+            + Опции по сторонам
+          </button>
+        )}
+      </div>
     </div>
   );
 }
