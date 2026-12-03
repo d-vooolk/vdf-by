@@ -272,6 +272,14 @@ export function NeonMonthsTile({
   const total = points.reduce((sum, point) => sum + point.value, 0);
   const last = points.length - 1;
   const withUnit = (value: number) => `${formatNumber(value)} ${plural(value, ...unit)}`;
+  const width = 300;
+  const height = 80;
+  const ceiling = max * 1.1;
+  const xShare = (index: number) => (last <= 0 ? 0.5 : index / last);
+  const yShare = (value: number) => value / ceiling;
+  const coords = points.map((point, index): [number, number] => [xShare(index) * width, height - yShare(point.value) * height]);
+  const line = coords.length > 1 ? smoothPath(coords) : coords.length ? `M0,${coords[0][1]} L${width},${coords[0][1]}` : "";
+  const gradient = `neon-months-${tone}`;
 
   return (
     <div className={`card neon-tile neon-${tone} flex min-h-32 min-w-0 flex-col p-3 sm:min-h-36 sm:p-4 ${className}`}>
@@ -285,15 +293,39 @@ export function NeonMonthsTile({
       {points.length ? (
         <>
           <div
-            className="mt-3 flex min-h-16 flex-1 items-end gap-[3px]"
+            className="relative mt-3 min-h-16 flex-1"
             role="img"
             aria-label={`${label}: с ${monthName(points[0].month, "long")} по ${monthName(points[last].month, "long")}, всего ${withUnit(total)}`}
           >
+            <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+              <defs>
+                <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <path d={`${line} L${coords[last][0]},${height} L${coords[0][0]},${height} Z`} fill={`url(#${gradient})`} />
+              <path
+                d={line}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="neon-glow"
+              />
+            </svg>
             {points.map((point, index) => (
-              <div key={point.month} className="group relative flex h-full min-w-0 flex-1 items-end">
-                <div
-                  className={`neon-bar w-full rounded-t-[4px] bg-current ${index === last ? "" : "opacity-70 group-hover:opacity-100"}`}
-                  style={{ height: `${Math.max(3, (point.value / max) * 100)}%` }}
+              <div
+                key={point.month}
+                className="group absolute inset-y-0 -translate-x-1/2"
+                style={{ left: `${xShare(index) * 100}%`, width: `${100 / Math.max(1, points.length)}%` }}
+              >
+                <span
+                  className={`neon-dot absolute left-1/2 h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-current ${
+                    index === last ? "" : "opacity-0 group-hover:opacity-100"
+                  }`}
+                  style={{ bottom: `${yShare(point.value) * 100}%` }}
                 />
                 <span
                   className={`pointer-events-none absolute bottom-full z-10 mb-1 rounded-lg border border-brand-100 bg-white px-2 py-1 text-xs whitespace-nowrap text-brand-900 opacity-0 shadow-md group-hover:opacity-100 ${
