@@ -231,8 +231,9 @@
   inset-inline: 0;
   bottom: 0;
   z-index: 50;
-  display: flex;
-  justify-content: space-evenly;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   height: calc(3.75rem + env(safe-area-inset-bottom));
   padding-inline: 0.25rem;
   padding-bottom: env(safe-area-inset-bottom);
@@ -244,9 +245,7 @@
 .admin-bottom-item {
   display: flex;
   min-width: 0;
-  flex: 0 1 auto;
   flex-direction: column;
-  padding-inline: 0.25rem;
   align-items: center;
   justify-content: center;
   gap: 3px;
@@ -375,6 +374,9 @@
   opacity: calc(var(--neon-glow) * 0.22);
   filter: blur(40px);
   pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
 }
 
 a.neon-tile:hover {

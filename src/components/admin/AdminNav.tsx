@@ -269,7 +269,7 @@ export function AdminNav({
                 <Icon className="h-[22px] w-[22px]" />
                 {count > 0 && <span className="admin-bottom-badge tnum">{count}</span>}
               </span>
-              <span className="max-w-full truncate px-0.5">{link.label}</span>
+              <span className="max-w-full truncate px-0.5">{link.short ?? link.label}</span>
             </Link>
           );
         })}

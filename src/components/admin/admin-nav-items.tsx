@@ -25,6 +25,7 @@ import { BOTTOM_NAV_MAX, DEFAULT_BOTTOM_NAV } from "@/lib/admin-prefs";
 export interface NavLink {
   href: string;
   label: string;
+  short?: string;
   exact?: boolean;
   also?: string[];
   badge?: "orders" | "customers" | "service" | "waitlist" | "extra";
@@ -44,7 +45,7 @@ export const EXTRA_GROUPS: NavGroup[] = [
     label: "Работа с клиентами",
     links: [
       { href: "/admin/service-requests/", label: "Установка", badge: "service", icon: WrenchIcon },
-      { href: "/admin/waitlist/", label: "Лист ожидания", badge: "waitlist", icon: ClockIcon },
+      { href: "/admin/waitlist/", label: "Лист ожидания", short: "Ожидание", badge: "waitlist", icon: ClockIcon },
     ],
   },
   {
@@ -74,16 +75,16 @@ export const NAV: Array<NavLink | NavGroup> = [
     label: "Товары",
     icon: GridIcon,
     links: [
-      { href: "/admin/products/", label: "Все товары", icon: PackageIcon },
+      { href: "/admin/products/", label: "Все товары", short: "Товары", icon: PackageIcon },
       { href: "/admin/categories/", label: "Категории", icon: FolderIcon },
-      { href: "/admin/incomplete/", label: "Незаполненные", icon: ListIcon },
-      { href: "/admin/out-of-stock/", label: "Нет в наличии", icon: AlertIcon },
-      { href: "/admin/frame-types/", label: "Типы рамок", icon: HeadlightIcon },
+      { href: "/admin/incomplete/", label: "Незаполненные", short: "Пустые", icon: ListIcon },
+      { href: "/admin/out-of-stock/", label: "Нет в наличии", short: "Нет", icon: AlertIcon },
+      { href: "/admin/frame-types/", label: "Типы рамок", short: "Рамки", icon: HeadlightIcon },
     ],
   },
   { href: "/admin/orders/", label: "Заказы", badge: "orders", icon: CartIcon },
-  { href: "/admin/accounting/", label: "Бухгалтерия", icon: WalletIcon },
-  { href: "/admin/customers/", label: "Покупатели", badge: "customers", icon: UserIcon },
+  { href: "/admin/accounting/", label: "Бухгалтерия", short: "Учёт", icon: WalletIcon },
+  { href: "/admin/customers/", label: "Покупатели", short: "Клиенты", badge: "customers", icon: UserIcon },
   {
     href: EXTRA_HREF,
     label: "Дополнительно",
