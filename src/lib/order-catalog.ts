@@ -1,5 +1,6 @@
 import { getProductById, getProducts } from "./catalog";
 import type { OrderItem } from "./order-types";
+import { getProductRaw } from "./product-store";
 import type { Product } from "./schema";
 import { normalize } from "./search";
 import {
@@ -53,7 +54,7 @@ function toOption(product: Product, selection: Selection, buyer: OrderBuyer): Or
     options: variant.label,
     sku: variant.sku,
     retailPrice: variant.price,
-    wholesalePrice: buyerWholesalePrice(product, selection, buyer),
+    wholesalePrice: buyerWholesalePrice(getProductRaw(product.id) ?? product, selection, buyer),
     wholesaleDefault: buysWholesale(buyer),
     inStock: variant.inStock,
     stock: variantStockQty(product, variant) ?? null,
