@@ -108,12 +108,12 @@ export default async function SeoKeywordsPage({ searchParams }: PageProps) {
                 <p className="mt-1 text-amber-700">Фразы повторяются в нескольких группах: {duplicates.join(", ")}</p>
               )}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <a href="/admin/api/seo-keywords/" className="btn-secondary py-2 text-sm">
-                Скачать CSV для Topvisor
+            <div className="flex w-full gap-2 sm:w-auto">
+              <a href="/admin/api/seo-keywords/" className="btn-secondary flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5">
+                Скачать CSV<span className="max-sm:hidden"> для Topvisor</span>
               </a>
-              <Link href="/admin/seo/keywords/?edit=1" className="btn-primary py-2 text-sm">
-                Редактировать список
+              <Link href="/admin/seo/keywords/?edit=1" className="btn-primary flex-1 px-3 py-2 text-sm whitespace-nowrap sm:flex-none sm:px-5">
+                Редактировать<span className="max-sm:hidden"> список</span>
               </Link>
             </div>
           </div>
@@ -129,6 +129,7 @@ export default async function SeoKeywordsPage({ searchParams }: PageProps) {
             {topvisor && (
               <DataTable
                 headers={["Показатель", "Значение"]}
+                align={["left", "left"]}
                 rows={[
                   ["Фраз из списка уже отслеживается", `${trackedFromList} из ${listed.size}`],
                   ["Отслеживается, но нет в списке", trackedOnly.length ? trackedOnly.join(", ") : "нет"],

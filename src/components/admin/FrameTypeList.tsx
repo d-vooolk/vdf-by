@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { memo, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { FrameTypePriceFields } from "@/components/admin/FrameTypePriceFields";
 import { FrameTypeStorageField } from "@/components/admin/FrameTypeStorageField";
@@ -34,6 +34,8 @@ interface FrameTypeListProps {
   initialStockOnly: boolean;
   view: ProductsView;
   currencySymbol: string;
+  title: ReactNode;
+  actions: ReactNode;
 }
 
 const QUERY_LENGTH = 10;
@@ -60,6 +62,8 @@ export function FrameTypeList({
   initialStockOnly,
   view,
   currencySymbol,
+  title,
+  actions,
 }: FrameTypeListProps) {
   const router = useRouter();
   const [input, setInput] = useState(initialQuery);
@@ -133,6 +137,25 @@ export function FrameTypeList({
 
   return (
     <>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">{title}</div>
+        <button
+          type="button"
+          onClick={toggleStockOnly}
+          aria-pressed={stockOnly}
+          disabled={switching}
+          className={`${stockOnly ? "btn-primary" : "btn-secondary"} shrink-0 px-3 py-2 text-sm whitespace-nowrap sm:px-4`}
+        >
+          В наличии
+          {filtering ? (
+            <SpinnerIcon className="h-4 w-4 animate-spin" />
+          ) : (
+            <span className="tnum opacity-70">{stockRows.length}</span>
+          )}
+        </button>
+        {actions}
+      </div>
+
       <form
         ref={formRef}
         onSubmit={(event) => {
@@ -141,7 +164,7 @@ export function FrameTypeList({
         }}
         className="card flex flex-wrap items-end gap-3 p-4"
       >
-        <div>
+        <div className="min-w-0 flex-1 sm:flex-none">
           <label htmlFor="q" className="label">
             Тип или название
           </label>
@@ -153,10 +176,10 @@ export function FrameTypeList({
             maxLength={QUERY_LENGTH}
             placeholder="110N"
             autoComplete="off"
-            className="field tnum w-36 py-2 text-sm"
+            className="field tnum w-full py-2 text-sm sm:w-36"
           />
         </div>
-        <button type="submit" disabled={searching} className="btn-secondary py-2 text-sm">
+        <button type="submit" disabled={searching} className="btn-secondary shrink-0 py-2 text-sm">
           {searching ? <SpinnerIcon className="h-4 w-4 animate-spin" /> : "Найти"}
         </button>
         {categories.length > 1 && (
@@ -180,20 +203,6 @@ export function FrameTypeList({
           </div>
         )}
         {switching && <SpinnerIcon className="mb-2.5 h-5 w-5 animate-spin text-brand-500" />}
-        <button
-          type="button"
-          onClick={toggleStockOnly}
-          aria-pressed={stockOnly}
-          disabled={switching}
-          className={`${stockOnly ? "btn-primary" : "btn-secondary"} ml-auto py-2 text-sm`}
-        >
-          В наличии
-          {filtering ? (
-            <SpinnerIcon className="h-4 w-4 animate-spin" />
-          ) : (
-            <span className="tnum opacity-70">{stockRows.length}</span>
-          )}
-        </button>
       </form>
 
       {shown.length === 0 ? (

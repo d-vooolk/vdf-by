@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { saveManualAiSeoAction } from "@/app/admin/seo-actions";
 import { AiSeoCheckButton } from "@/components/admin/AiSeoCheckButton";
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
 import {
-  DailyBars,
   DataTable,
   Empty,
   formatNumber,
@@ -15,6 +13,7 @@ import {
   Tile,
   type Unit,
 } from "@/components/admin/SeoParts";
+import { NeonLine } from "@/components/admin/NeonDash";
 import { SeoTabs } from "@/components/admin/SeoTabs";
 import {
   AI_ENGINES,
@@ -25,14 +24,12 @@ import {
   GROUP_LABELS,
   hostOf,
   isCheckRunning,
-  MANUAL_ENGINES,
   READINESS,
   type BotKind,
   type CheckRow,
   type EngineQuestions,
   type ReadyStatus,
 } from "@/lib/ai-seo";
-import { minskDay } from "@/lib/traffic";
 
 export const metadata: Metadata = { title: "SEO: AI-SEO" };
 
@@ -139,26 +136,25 @@ export default async function AiSeoPage() {
         <h1 className="text-xl font-semibold text-brand-900">SEO</h1>
         <SeoTabs active="ai" />
         <p className="mt-3 max-w-3xl text-sm text-brand-500">
-          Насколько vdf.by видно в ответах нейросетей: ChatGPT, Perplexity, Gemini, Яндекс Нейро и Алиса, Google AI
-          Overviews. Главный показатель — назван ли магазин и есть ли ссылка на сайт; рядом объективные сигналы:
+          Насколько vdf.by видно в ответах нейросетей: ChatGPT, Perplexity, Gemini. Главный показатель — назван ли магазин и есть ли ссылка на сайт; рядом объективные сигналы:
           переходы из нейросетей по Метрике и заходы их ботов по логам сервера.
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile
+        <Tile tone="cyan"
           label="Названы в ответах нейросетей"
           value={formatPercent(mentionShare, 0)}
           change={<Badge level={level(mentionShare, 0.4, 0.15)}>{LEVEL_TEXT[level(mentionShare, 0.4, 0.15)]}</Badge>}
           hint={checked ? `со ссылкой — ${formatPercent(linkShare, 0)}; ${checked} ответов` : "проверка ещё не запускалась"}
         />
-        <Tile
+        <Tile tone="lime"
           label="Переходы из нейросетей"
           value={formatNumber(referralData?.total ?? null)}
           change={<Badge level={level(aiShare, 0.02, 0.005)}>{LEVEL_TEXT[level(aiShare, 0.02, 0.005)]}</Badge>}
           hint={referralData ? `${formatPercent(aiShare, 1)} от переходов из поиска, с ${referralData.from}` : "Метрика не ответила"}
         />
-        <Tile
+        <Tile tone="violet"
           label="Нейросети открывали страницы для ответа"
           value={formatNumber(report.bots.to ? answerHits : null)}
           change={
@@ -168,7 +164,7 @@ export default async function AiSeoPage() {
           }
           hint="ChatGPT-User, Perplexity-User и др. за 28 дней"
         />
-        <Tile
+        <Tile tone="amber"
           label="Готовность сайта"
           value={`${formatNumber(ready, ready % 1 ? 1 : 0)} / ${READINESS.length}`}
           change={
@@ -192,8 +188,7 @@ export default async function AiSeoPage() {
       >
         <p className="border-b border-brand-100 px-4 py-3 text-xs text-brand-500">
           Perplexity, ChatGPT и Gemini проверяются автоматически через OpenRouter: модель с поиском в интернете, без
-          истории и личных настроек — близко к ответу обычному человеку, но не то же самое, что приложение. Яндекс Нейро,
-          Алису и Google AI Overviews API не дают — их отмечают руками в форме ниже. Прогон — 75 запросов, 1–3 минуты,
+          истории и личных настроек — близко к ответу обычному человеку, но не то же самое, что приложение. Прогон — 75 запросов, 1–3 минуты,
           около $1 по счёту OpenRouter. Делать раз в месяц, в первые выходные.
         </p>
         {runs.length ? (
@@ -265,50 +260,6 @@ export default async function AiSeoPage() {
         ) : (
           <Empty>Проверок ещё не было — нажмите «Проверить ответы нейросетей».</Empty>
         )}
-      </Panel>
-
-      <Panel
-        title="Ручная отметка: Яндекс Нейро, Алиса, Google AI Overviews"
-        note="Задайте каждый запрос в системе без входа в аккаунт, в режиме инкогнито, и отметьте, что в ответе. Пустое — не проверяли. Повторное сохранение за ту же дату перезаписывает отметки."
-      >
-        <form action={saveManualAiSeoAction} className="space-y-3 px-4 py-3">
-          <div className="flex flex-wrap gap-3">
-            <label className="text-xs text-brand-500">
-              Система
-              <select name="engine" className="field mt-1 w-auto py-1.5 text-sm">
-                {MANUAL_ENGINES.map((engine) => (
-                  <option key={engine.id} value={engine.id}>
-                    {engine.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs text-brand-500">
-              Дата
-              <input type="date" name="run" defaultValue={minskDay()} className="field mt-1 w-auto py-1.5 text-sm" />
-            </label>
-          </div>
-          <div className="divide-y divide-brand-50">
-            {AI_QUERIES.map(({ query }, index) => (
-              <div key={query} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
-                <span className="text-brand-900">{query}</span>
-                <select name={`q${index}`} defaultValue="" aria-label={query} className="field w-auto py-1 text-xs">
-                  <option value="">не проверяли</option>
-                  <option value="0">не назван</option>
-                  <option value="1">назван без ссылки</option>
-                  <option value="2">назван со ссылкой</option>
-                </select>
-              </div>
-            ))}
-          </div>
-          <label className="block text-xs text-brand-500">
-            Кого называли вместо нас — сайты через запятую
-            <input name="competitors" placeholder="autosvet.by, onliner.by, drive2.ru" className="field mt-1 text-sm" />
-          </label>
-          <button type="submit" className="btn-primary py-1.5 text-xs">
-            Сохранить отметки
-          </button>
-        </form>
       </Panel>
 
       <Panel
@@ -389,13 +340,15 @@ export default async function AiSeoPage() {
         {report.bots.weekly.length ? (
           <>
             <h3 className="px-4 pt-3 text-xs font-semibold text-brand-700">Открывали страницы для ответа человеку</h3>
-            <DailyBars
+            <NeonLine
               points={report.bots.weekly.map((week) => ({ date: week.week, value: week.answer }))}
               unit={HITS}
               step="week"
+              tone="violet"
             />
             <h3 className="border-t border-brand-100 px-4 pt-3 text-xs font-semibold text-brand-700">Все ИИ-боты</h3>
-            <DailyBars
+            <NeonLine
+              tone="pink"
               points={report.bots.weekly.map((week) => ({
                 date: week.week,
                 value: week.answer + week.search + week.train + week.other,

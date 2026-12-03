@@ -11,7 +11,7 @@ import { getSite } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { ORDERS_VIEW_COOKIE, parseOrdersView } from "@/lib/admin-prefs";
 import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
-import { ORDER_STATUSES, orderStatusesFor, type Order } from "@/lib/order-types";
+import { orderStatusesFor, type Order, type OrderStatus } from "@/lib/order-types";
 import { listOrders, orderStatusCounts } from "@/lib/orders";
 import { smsConfigured } from "@/lib/sms";
 
@@ -53,6 +53,15 @@ function loadBoard(staff: boolean, query: string): { orders: BoardOrder[]; close
   };
   return { orders, closedTotals };
 }
+
+const STATUS_TONES: Record<OrderStatus, string> = {
+  new: "neon-amber",
+  called: "neon-violet",
+  ready: "neon-cyan",
+  shipped: "neon-sky",
+  done: "neon-lime",
+  cancelled: "neon-pink",
+};
 
 interface PageProps {
   searchParams: Promise<{ kind?: string; status?: string; q?: string; page?: string }>;
@@ -109,27 +118,31 @@ export default async function OrdersPage({ searchParams }: PageProps) {
     );
   };
 
-  const tab = (id: string, label: string, count?: number) => {
-    const known = ORDER_STATUSES.find((entry) => entry.id === id);
+  const statuses = orderStatusesFor(staff);
+  const tileSpan = (index: number) =>
+    statuses.length === 2 ? "col-span-3" : statuses.length === 5 && index >= 3 ? "col-span-3" : "col-span-2";
+
+  const tab = (id: OrderStatus, label: string, index: number, count?: number) => {
     const active = status === id;
     const search = new URLSearchParams();
     if (staff) search.set("kind", "staff");
-    if (id) search.set("status", id);
+    search.set("status", id);
 
     return (
       <Link
-        key={id || "all"}
-        href={`/admin/orders/${search.toString() ? `?${search}` : ""}`}
+        key={id}
+        href={`/admin/orders/?${search}`}
         aria-current={active ? "page" : undefined}
-        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
-          active ? "bg-brand-700 text-white" : "bg-white text-brand-600 hover:bg-brand-100"
-        }`}
+        className={`neon-tab ${STATUS_TONES[id]} ${active ? "is-active" : ""} ${tileSpan(index)}`}
       >
-        {known && <OrderStatusIcon status={known.id} />}
-        {label}
-        {count !== undefined && count > 0 && (
-          <span className="tnum ml-1.5 text-xs opacity-70">{count}</span>
-        )}
+        <span className="flex items-center justify-between gap-2">
+          <span className="neon-icon">
+            <OrderStatusIcon status={id} />
+          </span>
+          <span className="tnum text-lg leading-none font-extrabold text-brand-900 sm:hidden">{count ?? 0}</span>
+        </span>
+        <span className="status-tile-label">{label}</span>
+        {count !== undefined && count > 0 && <span className="tnum text-xs opacity-70 max-sm:hidden">{count}</span>}
       </Link>
     );
   };
@@ -207,10 +220,8 @@ export default async function OrdersPage({ searchParams }: PageProps) {
       </nav>
 
       {!board && (
-        <div className="flex flex-wrap gap-2">
-          {orderStatusesFor(staff).map((entry) =>
-            tab(entry.id, entry.name, counts[entry.id]),
-          )}
+        <div className="status-tiles grid grid-cols-6 gap-2 sm:flex sm:flex-wrap">
+          {statuses.map((entry, index) => tab(entry.id, entry.name, index, counts[entry.id]))}
         </div>
       )}
 

@@ -379,6 +379,70 @@ a.neon-tile:hover {
   transform: translateY(-2px);
 }
 
+.neon-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--a-ink) 8%, var(--a-surface));
+  border-radius: 0.875rem;
+  background: var(--a-surface);
+  color: var(--color-brand-600);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--a-card-shadow);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.neon-tab .neon-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9px;
+  color: var(--tab-tone);
+}
+
+.neon-tab .neon-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.neon-tab.neon-cyan { --tab-tone: var(--neon-cyan); color: var(--color-brand-600); }
+.neon-tab.neon-lime { --tab-tone: var(--neon-lime); color: var(--color-brand-600); }
+.neon-tab.neon-violet { --tab-tone: var(--neon-violet); color: var(--color-brand-600); }
+.neon-tab.neon-amber { --tab-tone: var(--neon-amber); color: var(--color-brand-600); }
+.neon-tab.neon-sky { --tab-tone: var(--neon-sky); color: var(--color-brand-600); }
+.neon-tab.neon-pink { --tab-tone: var(--neon-pink); color: var(--color-brand-600); }
+
+@media (max-width: 639.98px) {
+  .status-tiles .neon-tab {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.625rem;
+    white-space: normal;
+  }
+
+  .status-tiles .status-tile-label {
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+}
+
+.neon-tab:hover {
+  border-color: color-mix(in srgb, var(--tab-tone) 45%, transparent);
+  transform: translateY(-1px);
+}
+
+.neon-tab.is-active {
+  border-color: color-mix(in srgb, var(--tab-tone) 60%, transparent);
+  background: color-mix(in srgb, var(--tab-tone) 10%, var(--a-surface));
+  color: var(--color-brand-900);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tab-tone) 25%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--tab-tone) calc(var(--neon-glow) * 160%), transparent);
+}
+
 .neon-icon {
   display: grid;
   flex: none;

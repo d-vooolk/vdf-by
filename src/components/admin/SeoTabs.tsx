@@ -10,16 +10,14 @@ export type SeoTab = (typeof TABS)[number]["id"];
 
 export function SeoTabs({ active }: { active: SeoTab }) {
   return (
-    <nav className="mt-3 flex flex-wrap gap-1 border-b border-brand-100" aria-label="Разделы SEO">
+    <nav className="mt-3 flex gap-1 overflow-x-auto rounded-xl bg-brand-100 p-1 sm:w-fit" aria-label="Разделы SEO">
       {TABS.map((tab) => (
         <Link
           key={tab.id}
           href={tab.href}
           aria-current={active === tab.id ? "page" : undefined}
-          className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-            active === tab.id
-              ? "border-brand-700 text-brand-900"
-              : "border-transparent text-brand-500 hover:text-brand-800"
+          className={`flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium whitespace-nowrap sm:flex-none ${
+            active === tab.id ? "bg-brand-700 text-white" : "text-brand-600 hover:bg-white/60"
           }`}
         >
           {tab.label}

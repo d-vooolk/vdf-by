@@ -5,7 +5,6 @@ import { DashboardTabs } from "@/components/admin/DashboardTabs";
 import { hiddenInLiteMode } from "@/lib/lite-mode";
 import {
   Change,
-  DailyBars,
   DataTable,
   formatDate,
   formatNumber,
@@ -13,6 +12,7 @@ import {
   SectionError,
   Tile,
 } from "@/components/admin/SeoParts";
+import { NeonLine } from "@/components/admin/NeonDash";
 import {
   parseRange,
   presetRange,
@@ -79,11 +79,11 @@ export default async function TrafficPage({ searchParams }: PageProps) {
             </Link>
           ))}
         </div>
-        <form action="/admin/traffic/" className="flex flex-wrap items-center gap-2 text-sm">
-          <input type="date" name="from" defaultValue={range.from} className="field py-1.5 text-sm" required />
+        <form action="/admin/traffic/" className="flex w-full items-center gap-1.5 text-sm sm:w-auto sm:gap-2">
+          <input type="date" name="from" defaultValue={range.from} className="field min-w-0 flex-1 px-2 py-1.5 text-sm sm:w-auto sm:flex-none sm:px-3" required />
           <span className="text-brand-400">—</span>
-          <input type="date" name="to" defaultValue={range.to} className="field py-1.5 text-sm" required />
-          <button type="submit" className="btn-ghost py-1.5 text-sm">
+          <input type="date" name="to" defaultValue={range.to} className="field min-w-0 flex-1 px-2 py-1.5 text-sm sm:w-auto sm:flex-none sm:px-3" required />
+          <button type="submit" className="btn-ghost shrink-0 px-2 py-1.5 text-sm sm:px-3">
             Показать
           </button>
         </form>
@@ -96,18 +96,18 @@ export default async function TrafficPage({ searchParams }: PageProps) {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Tile
+            <Tile tone="cyan"
               label="Посетители"
               value={formatNumber(result.report.totals.users)}
               change={<Change current={result.report.totals.users} previous={result.report.previousTotals.users} />}
               hint={`к ${rangeLabel(result.report.previous)}`}
             />
-            <Tile
+            <Tile tone="lime"
               label="Визиты"
               value={formatNumber(result.report.totals.visits)}
               change={<Change current={result.report.totals.visits} previous={result.report.previousTotals.visits} />}
             />
-            <Tile
+            <Tile tone="violet"
               label="Просмотры страниц"
               value={formatNumber(result.report.totals.pageviews)}
               change={
@@ -118,9 +118,10 @@ export default async function TrafficPage({ searchParams }: PageProps) {
 
           {result.report.days.length > 1 && (
             <Panel title="Визиты по дням">
-              <DailyBars
+              <NeonLine
                 points={result.report.days.map((day) => ({ date: day.date, value: day.visits }))}
                 unit={VISITS}
+                tone="cyan"
               />
             </Panel>
           )}

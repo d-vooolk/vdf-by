@@ -7,7 +7,6 @@ import { CompetitorsEditor, SeoRefreshButton } from "@/components/admin/SeoContr
 import {
   BucketTable,
   Change,
-  DailyBars,
   DataTable,
   Empty,
   formatDate,
@@ -20,6 +19,7 @@ import {
   Tile,
   type DailyPoint,
 } from "@/components/admin/SeoParts";
+import { NeonLine } from "@/components/admin/NeonDash";
 import {
   getCompetitors,
   gscRows,
@@ -134,19 +134,19 @@ function Overview({ snapshot }: { snapshot: SearchSnapshot }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Tile
+      <Tile tone="cyan"
         label="Google: клики за 28 дней"
         value={formatNumber(google?.totals?.clicks ?? null)}
         change={<Change current={google?.totals?.clicks} previous={google?.previousTotals?.clicks ?? 0} />}
         hint="к прошлым 28 дням"
       />
-      <Tile
+      <Tile tone="lime"
         label="Google: показы"
         value={formatNumber(google?.totals?.impressions ?? null)}
         change={<Change current={google?.totals?.impressions} previous={google?.previousTotals?.impressions ?? 0} />}
         hint={`CTR ${formatPercent(google?.totals?.ctr ?? null, 2)}`}
       />
-      <Tile
+      <Tile tone="violet"
         label="Google: средняя позиция"
         value={formatNumber(google?.totals?.position ?? null, 1)}
         change={
@@ -160,24 +160,24 @@ function Overview({ snapshot }: { snapshot: SearchSnapshot }) {
         }
         hint="меньше — лучше"
       />
-      <Tile
+      <Tile tone="amber"
         label="Google: клики за 7 дней"
         value={formatNumber(google?.weekTotals?.clicks ?? null)}
         change={<Change current={google?.weekTotals?.clicks} previous={google?.previousWeekTotals?.clicks ?? 0} />}
         hint="к прошлой неделе"
       />
-      <Tile
+      <Tile tone="pink"
         label="Яндекс: показы за 7 дней"
         value={webmaster ? formatNumber(shows(webmaster.queries)) : "—"}
         change={webmaster && <Change current={shows(webmaster.queries)} previous={shows(webmaster.previousQueries)} />}
         hint="к прошлой неделе, все запросы"
       />
-      <Tile
+      <Tile tone="sky"
         label="Яндекс: клики"
         value={webmaster ? formatNumber(clicks(webmaster.queries)) : "—"}
         change={webmaster && <Change current={clicks(webmaster.queries)} previous={clicks(webmaster.previousQueries)} />}
       />
-      <Tile
+      <Tile tone="cyan"
         label="Визиты из поиска (Метрика)"
         value={formatNumber(metrika ? metrikaValue(metrika.sources, "organic") : null)}
         change={
@@ -190,7 +190,7 @@ function Overview({ snapshot }: { snapshot: SearchSnapshot }) {
         }
         hint="за 28 дней"
       />
-      <Tile
+      <Tile tone="lime"
         label="Страниц в поиске Яндекса"
         value={formatNumber(webmaster?.summary.searchable_pages_count ?? null)}
         hint={
@@ -210,19 +210,19 @@ function Charts({ snapshot }: { snapshot: SearchSnapshot }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Клики из Google по дням" note="Данные Search Console приходят с задержкой 2–3 дня">
-        {google ? <DailyBars points={googleDaily(google, "clicks")} unit={["клик", "клика", "кликов"]} /> : <Empty />}
+        {google ? <NeonLine points={googleDaily(google, "clicks")} unit={["клик", "клика", "кликов"]} tone="lime" /> : <Empty />}
       </Panel>
       <Panel title="Показы в Google по дням">
-        {google ? <DailyBars points={googleDaily(google, "impressions")} unit={SHOWS} /> : <Empty />}
+        {google ? <NeonLine points={googleDaily(google, "impressions")} unit={SHOWS} tone="sky" /> : <Empty />}
       </Panel>
       <Panel title="Показы в Яндексе по дням">
-        {webmaster ? <DailyBars points={webmasterDaily(webmaster.queryHistory.TOTAL_SHOWS)} unit={SHOWS} /> : <Empty />}
+        {webmaster ? <NeonLine points={webmasterDaily(webmaster.queryHistory.TOTAL_SHOWS)} unit={SHOWS} tone="amber" /> : <Empty />}
       </Panel>
       <Panel title="Визиты из поисковых систем по дням" note="Яндекс.Метрика, все поисковики вместе">
-        {metrika ? <DailyBars points={metrikaOrganicDaily(metrika)} unit={["визит", "визита", "визитов"]} /> : <Empty />}
+        {metrika ? <NeonLine points={metrikaOrganicDaily(metrika)} unit={["визит", "визита", "визитов"]} tone="cyan" /> : <Empty />}
       </Panel>
       <Panel title="Страниц в поиске Яндекса">
-        {webmaster ? <DailyBars points={webmasterDaily(webmaster.inSearch)} unit={["страница", "страницы", "страниц"]} summary="last" /> : <Empty />}
+        {webmaster ? <NeonLine points={webmasterDaily(webmaster.inSearch)} unit={["страница", "страницы", "страниц"]} summary="last" tone="violet" /> : <Empty />}
       </Panel>
     </div>
   );

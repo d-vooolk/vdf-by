@@ -109,7 +109,19 @@ export function NeonTile({
   );
 }
 
-export function NeonLine({ points, unit, tone }: { points: DailyPoint[]; unit: Unit; tone: NeonTone }) {
+export function NeonLine({
+  points,
+  unit,
+  tone,
+  summary = "sum",
+  step = "day",
+}: {
+  points: DailyPoint[];
+  unit: Unit;
+  tone: NeonTone;
+  summary?: "sum" | "last";
+  step?: "day" | "week";
+}) {
   if (!points.length) return <Empty />;
   const width = 720;
   const height = 200;
@@ -139,16 +151,18 @@ export function NeonLine({ points, unit, tone }: { points: DailyPoint[]; unit: U
           <div
             className="relative h-48"
             role="img"
-            aria-label={`По дням с ${label(points[0].date)} по ${label(points[last].date)}, всего ${withUnit(total)}, максимум ${formatNumber(max)}`}
+            aria-label={`${step === "week" ? "По неделям" : "По дням"} с ${label(points[0].date)} по ${label(points[last].date)}, ${
+              summary === "sum" ? `всего ${withUnit(total)}` : `сейчас ${withUnit(points[last].value)}`
+            }, максимум ${formatNumber(max)}`}
           >
             <div className="absolute inset-x-0 top-0 border-t border-dashed border-brand-100" />
             <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-brand-100" />
             <div className="absolute inset-x-0 bottom-0 border-t border-brand-200" />
-            <div
+            {summary === "sum" && <div
               className="neon-average absolute inset-x-0 border-t border-dashed"
               style={{ bottom: `${yShare(average) * 100}%` }}
-              title={`В среднем ${formatNumber(average, 1)} в день`}
-            />
+              title={`В среднем ${formatNumber(average, 1)} ${step === "week" ? "в неделю" : "в день"}`}
+            />}
             <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
               <defs>
                 <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
@@ -186,7 +200,7 @@ export function NeonLine({ points, unit, tone }: { points: DailyPoint[]; unit: U
                     className={`pointer-events-none absolute -top-1 z-10 -translate-y-full rounded-lg border border-brand-100 bg-white px-2 py-1 text-xs whitespace-nowrap text-brand-900 opacity-0 shadow-md group-hover:opacity-100 ${align}`}
                   >
                     <span className="text-brand-400">
-                      {weekday(point.date)}, {label(point.date)}
+                      {step === "week" ? `неделя с ${label(point.date)}` : `${weekday(point.date)}, ${label(point.date)}`}
                     </span>{" "}
                     <span className="tnum font-semibold">{withUnit(point.value)}</span>
                   </span>
@@ -202,9 +216,19 @@ export function NeonLine({ points, unit, tone }: { points: DailyPoint[]; unit: U
         </div>
       </div>
       <figcaption className="mt-2 text-xs text-brand-400">
-        Всего за {points.length} дн.: <span className="tnum font-medium text-brand-700">{withUnit(total)}</span>, в среднем{" "}
-        <span className="tnum font-medium text-brand-700">{formatNumber(average, 1)}</span> в день — пунктирная линия. Наведите на график — покажется
-        день.
+        {summary === "sum" ? (
+          <>
+            Всего за {points.length} {step === "week" ? "нед." : "дн."}:{" "}
+            <span className="tnum font-medium text-brand-700">{withUnit(total)}</span>, в среднем{" "}
+            <span className="tnum font-medium text-brand-700">{formatNumber(average, 1)}</span>{" "}
+            {step === "week" ? "в неделю" : "в день"} — пунктирная линия.
+          </>
+        ) : (
+          <>
+            Сейчас: <span className="tnum font-medium text-brand-700">{withUnit(points[last].value)}</span>.
+          </>
+        )}{" "}
+        Наведите на график — покажется {step === "week" ? "неделя" : "день"}.
       </figcaption>
     </figure>
   );

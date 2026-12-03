@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { plural } from "@/lib/format";
 import type { Mover, RankedRow } from "@/lib/seo-data";
 
 export function formatNumber(value: number | null | undefined, digits = 0): string {
@@ -30,7 +29,7 @@ type Direction = "up-good" | "down-good";
 function changeTone(delta: number, direction: Direction): string {
   if (Math.abs(delta) < 1e-9) return "text-brand-400";
   const good = direction === "up-good" ? delta > 0 : delta < 0;
-  return good ? "text-green-700" : "text-red-700";
+  return good ? "neon-lime" : "neon-pink";
 }
 
 export function Change({
@@ -53,7 +52,7 @@ export function Change({
   const delta = mode === "percent" ? ((current - previous) / previous) * 100 : current - previous;
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
   return (
-    <span className={`tnum text-xs font-medium ${changeTone(delta, direction)}`}>
+    <span className={`neon-delta ${changeTone(delta, direction)}`}>
       {sign}
       {formatNumber(Math.abs(delta), digits)}
       {mode === "percent" ? "%" : ""}
@@ -61,21 +60,28 @@ export function Change({
   );
 }
 
+export type TileTone = "lime" | "cyan" | "amber" | "violet" | "pink" | "sky";
+
 export function Tile({
   label,
   value,
   hint,
   change,
+  tone = "cyan",
 }: {
   label: string;
   value: string;
   hint?: ReactNode;
   change?: ReactNode;
+  tone?: TileTone;
 }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs text-brand-400">{label}</p>
-      <p className="tnum mt-1 text-2xl font-semibold text-brand-900">{value}</p>
+    <div className={`card neon-tile neon-${tone} p-4`}>
+      <p className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-brand-500 uppercase">
+        <span className="neon-glow h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden />
+        {label}
+      </p>
+      <p className="tnum mt-2 text-2xl font-extrabold tracking-tight text-brand-900 sm:text-[1.75rem]">{value}</p>
       <div className="mt-1 flex flex-wrap items-baseline gap-2 text-xs text-brand-400">
         {change}
         {hint && <span>{hint}</span>}
@@ -171,92 +177,6 @@ export interface DailyPoint {
 }
 
 export type Unit = readonly [string, string, string];
-
-function withUnit(value: number, unit: Unit): string {
-  return `${formatNumber(value)} ${plural(Math.round(value), ...unit)}`;
-}
-
-export function DailyBars({
-  points,
-  unit,
-  summary = "sum",
-  step = "day",
-}: {
-  points: DailyPoint[];
-  unit: Unit;
-  summary?: "sum" | "last";
-  step?: "day" | "week";
-}) {
-  if (!points.length) return <Empty />;
-  const width = 720;
-  const height = 140;
-  const top = 8;
-  const bottom = 20;
-  const max = Math.max(...points.map((point) => point.value), 1);
-  const slot = width / points.length;
-  const barWidth = Math.max(1, slot - 2);
-  const plotHeight = height - top - bottom;
-  const total = points.reduce((sum, point) => sum + point.value, 0);
-  const label = (date: string) => date.slice(8, 10) + "." + date.slice(5, 7);
-  const summaryText = withUnit(summary === "sum" ? total : points[points.length - 1].value, unit);
-  const ticks = [0, Math.floor(points.length / 2), points.length - 1];
-
-  return (
-    <figure className="px-4 py-3">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-36 w-full"
-        role="img"
-        aria-label={`${step === "week" ? "По неделям" : "По дням"} с ${label(points[0].date)} по ${label(points[points.length - 1].date)}, ${
-          summary === "sum" ? `всего ${withUnit(total, unit)}` : `сейчас ${withUnit(points[points.length - 1].value, unit)}`
-        }, максимум ${formatNumber(max)}`}
-        preserveAspectRatio="none"
-      >
-        <line x1={0} x2={width} y1={top + plotHeight} y2={top + plotHeight} className="stroke-brand-200" strokeWidth={1} />
-        <line x1={0} x2={width} y1={top} y2={top} className="stroke-brand-100" strokeWidth={1} strokeDasharray="3 3" />
-        {points.map((point, index) => {
-          const barHeight = point.value > 0 ? Math.max(2, (point.value / max) * plotHeight) : 0;
-          const x = index * slot + (slot - barWidth) / 2;
-          return (
-            <g key={point.date} className="group">
-              <rect x={index * slot} y={top} width={slot} height={plotHeight} className="fill-transparent group-hover:fill-brand-50" />
-              {barHeight > 0 && (
-                <rect
-                  x={x}
-                  y={top + plotHeight - barHeight}
-                  width={barWidth}
-                  height={barHeight}
-                  rx={Math.min(2, barWidth / 2)}
-                  className="fill-brand-600 group-hover:fill-brand-900"
-                />
-              )}
-              <title>{`${step === "week" ? "неделя с " : ""}${label(point.date)}: ${withUnit(point.value, unit)}`}</title>
-            </g>
-          );
-        })}
-        {ticks.map((index) => (
-          <text
-            key={index}
-            x={Math.min(width - 2, Math.max(2, index * slot + slot / 2))}
-            y={height - 4}
-            textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"}
-            className="fill-brand-400 text-[11px]"
-          >
-            {label(points[index].date)}
-          </text>
-        ))}
-        <text x={2} y={top + 10} className="fill-brand-400 text-[11px]">
-          {formatNumber(max)}
-        </text>
-      </svg>
-      <figcaption className="mt-1 text-xs text-brand-400">
-        {summary === "sum" ? "Всего за период: " : "Сейчас: "}
-        <span className="tnum font-medium text-brand-700">{summaryText}</span>
-        {summaryText.endsWith(".") ? "" : "."} Наведите на столбик — покажется {step === "week" ? "неделя" : "день"} и значение.
-      </figcaption>
-    </figure>
-  );
-}
 
 export function BucketTable({
   labels,

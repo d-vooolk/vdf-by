@@ -66,12 +66,9 @@ export const AI_ENGINES: AiEngine[] = [
     model: "google/gemini-3.5-flash",
     extra: { plugins: [{ id: "web", max_results: 8 }], reasoning: { effort: "low" } },
   },
-  { id: "yandex", label: "Яндекс Нейро / Алиса" },
-  { id: "google_aio", label: "Google AI Overviews / AI Mode" },
 ];
 
 export const AUTO_ENGINES = AI_ENGINES.filter((engine) => engine.model);
-export const MANUAL_ENGINES = AI_ENGINES.filter((engine) => !engine.model);
 
 const OUR_NAME = /vdf\.by|\bvdf\b|вдф/i;
 const NOT_OURS = /vdf[\s-]?light(\.ru)?/gi;
@@ -174,7 +171,7 @@ async function checkOne(engine: AiEngine, query: string): Promise<CheckResult> {
   }
 }
 
-function saveCheck(run: string, engine: string, query: string, result: CheckResult, manual = false): void {
+function saveCheck(run: string, engine: string, query: string, result: CheckResult): void {
   getDb()
     .prepare(
       `INSERT INTO ai_checks (run, ts, engine, query, mentioned, linked, cited_url, rank, sources, answer, error, manual)
@@ -196,7 +193,7 @@ function saveCheck(run: string, engine: string, query: string, result: CheckResu
       JSON.stringify(result.sources),
       result.answer,
       result.error,
-      manual ? 1 : 0,
+      0,
     );
 }
 
@@ -226,27 +223,6 @@ export function startAnswerCheck(): { ok: true; done: Promise<void> } | { ok: fa
       writeSetting(RUN_KEY, JSON.stringify(progress));
     });
   return { ok: true, done };
-}
-
-export function saveManualChecks(run: string, engine: string, marks: Record<string, number>, competitors: string): void {
-  const sources = competitors
-    .split(/[\s,;]+/)
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => (entry.includes("://") ? entry : `https://${entry}`));
-  getDb().transaction(() => {
-    for (const { query } of AI_QUERIES) {
-      const mark = marks[query];
-      if (mark === undefined || mark < 0 || mark > 2) continue;
-      saveCheck(
-        run,
-        engine,
-        query,
-        { mentioned: mark >= 1, linked: mark === 2, citedUrl: "", rank: null, sources, answer: "", error: "" },
-        true,
-      );
-    }
-  })();
 }
 
 interface QuestionTotals {
