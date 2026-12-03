@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { OrderBoard, type BoardOrder } from "@/components/admin/OrderBoard";
+import { OrderBoard, type BoardOrder, type ClosedTotals } from "@/components/admin/OrderBoard";
 import { OrdersViewSwitch } from "@/components/admin/OrdersViewSwitch";
 import { MoneyStatusBadge } from "@/components/admin/MoneyStatusBadge";
 import { OrderBulk, OrderCheckbox } from "@/components/admin/OrderBulk";
@@ -10,6 +10,7 @@ import { moneyStatuses } from "@/lib/accounting";
 import { getSite } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { ORDERS_VIEW_COOKIE, parseOrdersView } from "@/lib/admin-prefs";
+import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
 import { ORDER_STATUSES, type Order } from "@/lib/order-types";
 import { listOrders, orderStatusCounts } from "@/lib/orders";
 import { smsConfigured } from "@/lib/sms";
@@ -36,17 +37,21 @@ function boardOrder(order: Order): BoardOrder {
   };
 }
 
-function loadBoard(staff: boolean, query: string): { orders: BoardOrder[]; doneTotal: number } {
+function loadBoard(staff: boolean, query: string): { orders: BoardOrder[]; closedTotals: ClosedTotals } {
+  const closed = (id: string) => id === "done" || id === "cancelled";
   const orders = ORDER_STATUSES.flatMap((entry) =>
     listOrders({
       status: entry.id,
       query,
       staff,
-      limit: entry.id === "done" ? BOARD_DONE_LIMIT : BOARD_COLUMN_LIMIT,
+      limit: closed(entry.id) ? BOARD_DONE_LIMIT : BOARD_COLUMN_LIMIT,
     }).rows.map(boardOrder),
   );
-  const doneTotal = listOrders({ status: "done", query, staff, limit: 0 }).total;
-  return { orders, doneTotal };
+  const closedTotals = {
+    done: listOrders({ status: "done", query, staff, limit: 0 }).total,
+    cancelled: listOrders({ status: "cancelled", query, staff, limit: 0 }).total,
+  };
+  return { orders, closedTotals };
 }
 
 interface PageProps {
@@ -105,6 +110,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
   };
 
   const tab = (id: string, label: string, count?: number) => {
+    const known = ORDER_STATUSES.find((entry) => entry.id === id);
     const active = status === id;
     const search = new URLSearchParams();
     if (staff) search.set("kind", "staff");
@@ -115,10 +121,11 @@ export default async function OrdersPage({ searchParams }: PageProps) {
         key={id || "all"}
         href={`/admin/orders/${search.toString() ? `?${search}` : ""}`}
         aria-current={active ? "page" : undefined}
-        className={`rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
           active ? "bg-brand-700 text-white" : "bg-white text-brand-600 hover:bg-brand-100"
         }`}
       >
+        {known && <OrderStatusIcon status={known.id} />}
         {label}
         {count !== undefined && count > 0 && (
           <span className="tnum ml-1.5 text-xs opacity-70">{count}</span>
@@ -227,7 +234,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
       </form>
 
       {board ? (
-        <OrderBoard orders={board.orders} doneTotal={board.doneTotal} currencySymbol={site.currencySymbol} smsReady={smsConfigured()} />
+        <OrderBoard orders={board.orders} closedTotals={board.closedTotals} currencySymbol={site.currencySymbol} smsReady={smsConfigured()} />
       ) : rows.length === 0 ? (
         <p className="card p-10 text-center text-sm text-brand-400">
           {query || status ? "Ничего не нашлось." : staff ? "Заказов сотрудников пока нет." : "Заказов пока нет."}

@@ -209,25 +209,6 @@ export function viewedNotBought(limit = 10): ViewedNotBought {
   return { rows, viewsPerOrder: orders ? totalViews / orders : null };
 }
 
-export interface ServiceStats {
-  week: number;
-  previousWeek: number;
-  open: number;
-}
-
-export function serviceStats(): ServiceStats {
-  const now = Date.now();
-  const row = getDb()
-    .prepare(
-      `SELECT SUM(created_at >= ?) AS week,
-              SUM(created_at >= ? AND created_at < ?) AS previousWeek,
-              SUM(done = 0) AS open
-         FROM service_requests`,
-    )
-    .get(now - 7 * DAY_MS, now - 14 * DAY_MS, now - 7 * DAY_MS) as { week: number | null; previousWeek: number | null; open: number | null };
-  return { week: row.week ?? 0, previousWeek: row.previousWeek ?? 0, open: row.open ?? 0 };
-}
-
 export interface SourceRow {
   name: string;
   orders: number;

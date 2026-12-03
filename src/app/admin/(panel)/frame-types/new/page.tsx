@@ -9,6 +9,7 @@ import {
   defaultFrameCategory,
   frameCategories,
   getFrameType,
+  listFrameTypeSummaries,
   plannedFrameCars,
   type FrameTypeGroup,
 } from "@/lib/frame-types";
@@ -56,6 +57,7 @@ export default async function NewFrameTypePage({ searchParams }: PageProps) {
           }}
           sampleNumber="AA4B7"
           count={0}
+          takenTypes={listFrameTypeSummaries(categoryId).map((summary) => summary.type)}
         />
       ) : (
         <p className="card p-10 text-center text-sm text-brand-400">Раздел рамок не найден.</p>
@@ -98,6 +100,7 @@ function CopyFrameType({ categoryId, source }: { categoryId: string; source: Fra
         }}
         sampleNumber="AA4B7"
         count={0}
+        takenTypes={listFrameTypeSummaries(categoryId).map((summary) => summary.type)}
       />
     </>
   );

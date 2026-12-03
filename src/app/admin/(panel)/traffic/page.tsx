@@ -65,18 +65,20 @@ export default async function TrafficPage({ searchParams }: PageProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {TRAFFIC_PRESETS.map((item) => (
-          <Link
-            key={item.id}
-            href={`/admin/traffic/?period=${item.id}`}
-            aria-current={preset === item.id ? "page" : undefined}
-            className={`rounded-xl px-3 py-1.5 text-sm font-medium ${
-              preset === item.id ? "bg-brand-700 text-white" : "bg-brand-100 text-brand-700"
-            }`}
-          >
-            {item.label}
-          </Link>
-        ))}
+        <div className="flex w-full gap-1 rounded-xl bg-brand-100 p-1 sm:w-auto">
+          {TRAFFIC_PRESETS.map((item) => (
+            <Link
+              key={item.id}
+              href={`/admin/traffic/?period=${item.id}`}
+              aria-current={preset === item.id ? "page" : undefined}
+              className={`flex-1 rounded-lg px-1.5 py-1.5 text-center text-[13px] font-medium whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm ${
+                preset === item.id ? "bg-brand-700 text-white shadow-sm" : "text-brand-700 hover:bg-white/60"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
         <form action="/admin/traffic/" className="flex flex-wrap items-center gap-2 text-sm">
           <input type="date" name="from" defaultValue={range.from} className="field py-1.5 text-sm" required />
           <span className="text-brand-400">—</span>

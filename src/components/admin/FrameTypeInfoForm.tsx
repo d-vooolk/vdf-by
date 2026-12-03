@@ -29,6 +29,7 @@ export function FrameTypeInfoForm({
   count,
   storageMixed = false,
   copyFrom = null,
+  takenTypes,
 }: {
   categoryId: string;
   previousType: string | null;
@@ -37,6 +38,7 @@ export function FrameTypeInfoForm({
   count: number;
   storageMixed?: boolean;
   copyFrom?: string | null;
+  takenTypes: string[];
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -47,6 +49,7 @@ export function FrameTypeInfoForm({
   const [withProducts, setWithProducts] = useState(false);
 
   const type = normalizeFrameType(values.type);
+  const duplicate = type !== previousType && takenTypes.includes(type);
   const storage = storageSkuPart(values.storageCode);
   const skuChanges =
     previousType !== null &&
@@ -99,8 +102,10 @@ export function FrameTypeInfoForm({
             onChange={(event) => patch({ type: event.target.value })}
             maxLength={10}
             placeholder="110N"
-            className="field tnum uppercase"
+            aria-invalid={duplicate || undefined}
+            className="field tnum uppercase aria-invalid:border-red-400"
           />
+          {duplicate && <span className="mt-1 block text-xs text-red-700">Тип {type} уже есть</span>}
         </label>
         <label className="block">
           <span className="label">Название типа</span>
@@ -186,7 +191,7 @@ export function FrameTypeInfoForm({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={save} disabled={pending || !type} className="btn-primary py-2 text-sm">
+        <button type="button" onClick={save} disabled={pending || !type || duplicate} className="btn-primary py-2 text-sm">
           {pending ? "Сохраняем…" : previousType ? "Сохранить тип" : copyFrom ? "Создать копию" : "Создать тип"}
         </button>
         {done && (

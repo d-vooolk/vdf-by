@@ -87,7 +87,7 @@ export function PrintLabelButton({
       disabled={pending}
       title={error || `${caption} 58×40`}
       aria-label={caption}
-      className={`btn-ghost shrink-0 ${error ? "text-red-700" : ""} ${className}`}
+      className={`btn-ghost shrink-0 max-sm:hidden ${error ? "text-red-700" : ""} ${className}`}
     >
       {pending ? <SpinnerIcon className="h-4 w-4 animate-spin" /> : <PrinterIcon className="h-4 w-4" />}
       {layout === "number" && <span className="text-xs font-semibold leading-none">№</span>}

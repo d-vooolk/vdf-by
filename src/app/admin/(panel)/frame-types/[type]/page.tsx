@@ -17,6 +17,7 @@ import {
   frameTypeProductsOutside,
   getFrameType,
   initialFrameValues,
+  listFrameTypeSummaries,
   plannedFrameCars,
 } from "@/lib/frame-types";
 
@@ -87,6 +88,7 @@ export default async function FrameTypePage({ params, searchParams }: PageProps)
         sampleNumber={sampleNumber}
         count={group.products.length}
         storageMixed={group.storageMixed}
+        takenTypes={listFrameTypeSummaries(categoryId).map((summary) => summary.type)}
       />
 
       <FrameTypeForm

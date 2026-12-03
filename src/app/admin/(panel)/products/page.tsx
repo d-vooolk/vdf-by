@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ProductsTable } from "@/components/admin/ProductsTable";
 import { ProductsViewSwitch } from "@/components/admin/ProductsViewSwitch";
+import { PlusIcon } from "@/components/icons";
 import { parseProductsView, PRODUCTS_VIEW_COOKIE } from "@/lib/admin-prefs";
 import { getSite } from "@/lib/catalog";
 import { frameLockedIds } from "@/lib/frame-membership";
@@ -72,10 +73,15 @@ export default async function ProductsPage({ searchParams }: PageProps) {
             {total}
           </span>
         </h1>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
           <ProductsViewSwitch view={view} />
-          <Link href="/admin/products/new/" className="btn-primary py-2 text-sm">
-            Добавить товар
+          <Link
+            href="/admin/products/new/"
+            aria-label="Добавить товар"
+            className="btn-primary shrink-0 px-3 py-2 text-sm whitespace-nowrap sm:px-5"
+          >
+            <PlusIcon className="h-4 w-4 sm:hidden" />
+            <span className="max-sm:hidden">Добавить товар</span>
           </Link>
         </div>
       </div>

@@ -206,7 +206,7 @@ function CashflowTab({
                   <td className={`tnum whitespace-nowrap ${TD} text-right font-semibold text-green-800`}>
                     {price(row.amount)}
                   </td>
-                  <td className={`${TD} text-brand-500`}>
+                  <td className={`whitespace-nowrap ${TD} text-brand-500`}>
                     {(row.source === "crm" ? row.payment.person : row.source === "entry" ? row.entry.person : "") || "—"}
                   </td>
                   <td className="px-2 py-1 text-right">
@@ -242,7 +242,7 @@ function CashflowTab({
                   <td className={`tnum whitespace-nowrap ${TD} text-right font-semibold text-red-700`}>
                     {price(entry.amount)}
                   </td>
-                  <td className={`${TD} text-brand-500`}>{entry.person || "—"}</td>
+                  <td className={`whitespace-nowrap ${TD} text-brand-500`}>{entry.person || "—"}</td>
                   <td className="px-2 py-1 text-right">
                     <LedgerEntryActions entry={entry} categories={categories} />
                   </td>
@@ -342,7 +342,7 @@ function RsTab({
                     №{row.orderId}
                   </Link>
                 </td>
-                <td className={`${TD} text-brand-900`}>{row.name}</td>
+                <td className={`whitespace-nowrap ${TD} text-brand-900`}>{row.name}</td>
                 <td className={`tnum whitespace-nowrap ${TD} text-brand-500`}>{row.phone || "—"}</td>
                 <td className={`tnum whitespace-nowrap ${TD} text-right font-semibold text-green-800`}>
                   {price(row.amount)}

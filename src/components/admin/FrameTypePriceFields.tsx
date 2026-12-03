@@ -106,7 +106,7 @@ export function FrameTypePriceFields({
                 setDone(false);
               }}
               aria-invalid={entry.amount === undefined || undefined}
-              className="field tnum w-24 py-1.5 pr-8 text-right text-sm aria-invalid:border-red-400"
+              className="field tnum w-[5.25rem] py-1.5 pr-7 text-right text-sm aria-invalid:border-red-400 sm:w-24 sm:pr-8"
             />
             <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-brand-300">
               {entry.source ? FOREIGN_CURRENCIES[entry.source.currency] : currencySymbol}

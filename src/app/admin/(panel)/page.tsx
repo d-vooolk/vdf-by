@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AlertIcon, CartIcon, ChartIcon, PackageIcon, WalletIcon, WrenchIcon } from "@/components/icons";
+import { AlertIcon, CartIcon, ChartIcon, PackageIcon, WalletIcon } from "@/components/icons";
 import { DashboardTabs } from "@/components/admin/DashboardTabs";
-import { NeonBars, NeonDelta, NeonLine, NeonTile } from "@/components/admin/NeonDash";
+import { NeonBars, NeonDelta, NeonLine, NeonMonthsTile, NeonTile } from "@/components/admin/NeonDash";
 import { RestockTitle } from "@/components/admin/RestockTitle";
 import { DataTable, Empty, formatNumber, formatPercent, Panel } from "@/components/admin/SeoParts";
 import { StockBars } from "@/components/admin/StockBars";
 import { getSite } from "@/lib/catalog";
-import { checkStats, orderSources, RESTOCK_SOLD_DAYS, restockCandidates, serviceStats, viewedNotBought, VIEWS_DAYS } from "@/lib/dashboard";
+import { checkStats, orderSources, RESTOCK_SOLD_DAYS, restockCandidates, viewedNotBought, VIEWS_DAYS } from "@/lib/dashboard";
 import { formatPrice, plural } from "@/lib/format";
 import { isLiteMode } from "@/lib/lite-mode";
-import { orderStats, orderTimeline } from "@/lib/orders";
+import { orderMonthStats, orderTimeline } from "@/lib/orders";
 import { listCategoriesBrief } from "@/lib/category-store";
 import { frameTypeStockByCategory } from "@/lib/frame-types";
 import { countOutOfStock, listProducts, stockByCategory } from "@/lib/product-store";
@@ -23,18 +23,19 @@ const ORDERS = ["заказ", "заказа", "заказов"] as const;
 export default function DashboardPage() {
   if (isLiteMode()) redirect("/admin/seo/");
   const site = getSite();
-  const { weekCounts, weekTotals } = orderStats();
+  const { months, previousToDate } = orderMonthStats();
   const categories = listCategoriesBrief();
   const products = listProducts({ limit: 5 });
   const outOfStock = countOutOfStock();
   const daily = orderTimeline();
   const check = checkStats(SOURCE_DAYS);
-  const service = serviceStats();
   const restock = restockCandidates();
   const viewed = viewedNotBought();
   const sources = orderSources(SOURCE_DAYS);
-  const [ordersNow, ordersBefore] = [weekCounts.at(-1) ?? 0, weekCounts.at(-2) ?? 0];
-  const [salesNow, salesBefore] = [weekTotals.at(-1) ?? 0, weekTotals.at(-2) ?? 0];
+  const thisMonth = months.at(-1) ?? { month: "", count: 0, total: 0 };
+  const lastMonth = months.at(-2) ?? { month: "", count: 0, total: 0 };
+  const recentMonths = months.slice(-8);
+  const monthPeriod = "К тем же дням прошлого месяца";
   const stock = stockByCategory(frameTypeStockByCategory());
   const positions = stock.reduce((sum, row) => sum + row.total, 0);
   const missingPositions = positions - stock.reduce((sum, row) => sum + row.inStock, 0);
@@ -57,29 +58,29 @@ export default function DashboardPage() {
         <NeonTile
           tone="cyan"
           icon={<CartIcon />}
-          label="Заказов за неделю"
-          value={String(ordersNow)}
-          badge={<NeonDelta current={ordersNow} previous={ordersBefore} />}
-          hint={`было ${ordersBefore} за 7 дней до этого`}
-          spark={weekCounts}
+          label="Заказов за месяц"
+          value={String(thisMonth.count)}
+          badge={<NeonDelta current={thisMonth.count} previous={previousToDate.count} period={monthPeriod} />}
+          hint={`с 1 числа; за прошлый месяц — ${lastMonth.count}`}
+          spark={recentMonths.map((month) => month.count)}
           href="/admin/orders/"
         />
         <NeonTile
           tone="lime"
           icon={<WalletIcon />}
-          label="Продажи за неделю"
-          value={formatPrice(salesNow, site.currencySymbol)}
-          badge={<NeonDelta current={salesNow} previous={salesBefore} />}
-          hint="без отменённых и сотрудников"
-          spark={weekTotals}
+          label="Продажи за месяц"
+          value={formatPrice(thisMonth.total, site.currencySymbol)}
+          badge={<NeonDelta current={thisMonth.total} previous={previousToDate.total} period={monthPeriod} />}
+          hint={`с 1 числа, без отменённых и сотрудников; за прошлый месяц — ${money(lastMonth.total)}`}
+          spark={recentMonths.map((month) => month.total)}
         />
-        <NeonTile
-          tone="amber"
+        <NeonMonthsTile
+          tone="sky"
           icon={<ChartIcon />}
-          label="Средний чек"
-          value={money(check.average)}
-          badge={<NeonDelta current={check.average} previous={check.previousAverage} period={`К предыдущим ${SOURCE_DAYS} дням`} />}
-          hint={`за ${SOURCE_DAYS} дней; опт — ${check.wholesaleOrders} из ${check.orders} заказов, ${formatPercent(check.wholesaleRevenueShare, 0)} выручки`}
+          label="Заказы по месяцам"
+          unit={ORDERS}
+          points={months.map((month) => ({ month: month.month, value: month.count, note: money(month.total) }))}
+          className="col-span-2 lg:col-span-1"
         />
         <NeonTile
           tone="violet"
@@ -98,13 +99,13 @@ export default function DashboardPage() {
           href="/admin/out-of-stock/"
         />
         <NeonTile
-          tone="sky"
-          icon={<WrenchIcon />}
-          label="Заявки на установку"
-          value={String(service.week)}
-          badge={<NeonDelta current={service.week} previous={service.previousWeek} />}
-          hint={service.open ? `не закрыто: ${service.open}` : "все закрыты"}
-          href="/admin/service-requests/"
+          tone="amber"
+          icon={<ChartIcon />}
+          label="Средний чек"
+          value={money(check.average)}
+          badge={<NeonDelta current={check.average} previous={check.previousAverage} period={`К предыдущим ${SOURCE_DAYS} дням`} />}
+          hint={`за ${SOURCE_DAYS} дней; опт — ${check.wholesaleOrders} из ${check.orders} заказов, ${formatPercent(check.wholesaleRevenueShare, 0)} выручки`}
+          className="col-span-2 lg:col-span-1"
         />
       </div>
 

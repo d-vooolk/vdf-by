@@ -12,6 +12,7 @@ import {
 } from "@/app/admin/order-actions";
 import { Problems } from "@/components/admin/form-parts";
 import { CheckIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
 
 /**
@@ -123,12 +124,13 @@ export function OrderControls({
             onClick={() => changeStatus(entry.id)}
             disabled={pending}
             aria-pressed={status === entry.id}
-            className={`rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
               status === entry.id
                 ? "bg-brand-700 text-white"
                 : "bg-brand-50 text-brand-600 hover:bg-brand-100"
             }`}
           >
+            <OrderStatusIcon status={entry.id} />
             {entry.name}
           </button>
         ))}

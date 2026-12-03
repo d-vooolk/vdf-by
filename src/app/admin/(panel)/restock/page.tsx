@@ -44,6 +44,29 @@ function formatSince({ outOfStockSince: since, daysOut: days }: RestockRow) {
 
 function RestockTable({ rows }: { rows: RestockRow[] }) {
   return (
+    <>
+      <ul className="divide-y divide-brand-50 sm:hidden">
+        {rows.map((row) => (
+          <li key={row.key} className="px-4 py-2.5 text-sm">
+            <RestockTitle id={row.id} title={row.title} option={row.option} />
+            <p className="tnum mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-brand-500">
+              <span>{formatSince(row)}</span>
+              {row.waiting > 0 && <span className="font-semibold text-red-700">ждут {row.waiting}</span>}
+              {row.sold > 0 && <span>продано {row.sold}</span>}
+              {row.views > 0 && <span>просмотры {formatNumber(row.views)}</span>}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden sm:block">
+        <RestockDataTable rows={rows} />
+      </div>
+    </>
+  );
+}
+
+function RestockDataTable({ rows }: { rows: RestockRow[] }) {
+  return (
     <DataTable
       headers={["Товар", "Закончился", "Ждут", "Продано", "Просмотры"]}
       rows={rows.map((row) => [

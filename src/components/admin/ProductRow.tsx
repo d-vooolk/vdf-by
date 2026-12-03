@@ -247,7 +247,7 @@ export function ProductRow({
           event.preventDefault();
           commit();
         }}
-        className="flex shrink-0 flex-wrap items-end gap-2"
+        className="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:shrink-0"
       >
         {fields.map((field) => {
           if (field === "stockQty" && sideStock) {
@@ -261,7 +261,7 @@ export function ProductRow({
                 {SIDES.map((side) => (
                   <label
                     key={side}
-                    className="block"
+                    className="block min-w-0 flex-1 sm:flex-none"
                     title={`Остаток ${side === "right" ? "правых" : "левых"} на складе. Пары считаются сами`}
                   >
                     <span className="block text-[10px] leading-tight text-brand-400">
@@ -285,7 +285,7 @@ export function ProductRow({
                         }
                       }}
                       aria-invalid={invalidSides.includes(side) || undefined}
-                      className="field tnum w-12 py-1.5 text-right text-sm aria-invalid:border-red-400"
+                      className="field tnum w-full py-1.5 text-right text-sm aria-invalid:border-red-400 sm:w-12"
                     />
                   </label>
                 ))}
@@ -304,7 +304,7 @@ export function ProductRow({
             field === "stockQty" ? "шт." : field === "storageCode" ? "" : currencySymbol;
           return (
             <Fragment key={field}>
-              <label className="block" title={titleOf(field)}>
+              <label className="block min-w-0 flex-1 sm:flex-none" title={titleOf(field)}>
                 <span className="block text-[10px] leading-tight text-brand-400">
                   {FIELD_LABELS[field]}
                 </span>
@@ -325,8 +325,8 @@ export function ProductRow({
                       if (event.key === "Escape") reset(field);
                     }}
                     aria-invalid={invalid.includes(field) || undefined}
-                    className={`field tnum py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 ${
-                      field === "storageCode" ? "w-24" : "w-24 pr-9 text-right"
+                    className={`field tnum w-full py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400 aria-invalid:border-red-400 sm:w-24 ${
+                      field === "storageCode" ? "" : "pr-7 text-right sm:pr-9"
                     }`}
                   />
                   {suffix && (
@@ -351,7 +351,7 @@ export function ProductRow({
           disabled={(!changed && !invalidLabels.length) || pending}
           title="Сохранить"
           aria-label="Сохранить изменения строки"
-          className="btn-primary px-2 py-1.5 disabled:opacity-30"
+          className="btn-primary shrink-0 px-2 py-1.5 disabled:opacity-30"
         >
           <CheckIcon className="h-4 w-4" />
         </button>

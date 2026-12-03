@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { notifyOrderReadyAction, setOrderStatusAction } from "@/app/admin/order-actions";
-import { CheckIcon, SpinnerIcon } from "@/components/icons";
+import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
+import { SpinnerIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/format";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
 
@@ -23,9 +24,30 @@ export interface BoardOrder {
   readySmsSent: boolean;
 }
 
-type ColumnStatus = Exclude<OrderStatus, "done">;
+type ClosedStatus = "done" | "cancelled";
 
-const COLUMNS = ORDER_STATUSES.filter((entry) => entry.id !== "done") as Array<{
+type ColumnStatus = Exclude<OrderStatus, ClosedStatus>;
+
+export type ClosedTotals = Record<ClosedStatus, number>;
+
+const CLOSED: Array<{ id: ClosedStatus; hint: string; plural: string; tone: string }> = [
+  {
+    id: "done",
+    hint: "Перетащите сюда — заказ закроется и скроется с доски",
+    plural: "выполненные",
+    tone: "scale-[1.02] border-green-600 bg-green-50",
+  },
+  {
+    id: "cancelled",
+    hint: "Перетащите сюда — заказ отменится и скроется с доски",
+    plural: "отменённые",
+    tone: "scale-[1.02] border-red-500 bg-red-50",
+  },
+];
+
+const isClosed = (status: OrderStatus): status is ClosedStatus => status === "done" || status === "cancelled";
+
+const COLUMNS = ORDER_STATUSES.filter((entry) => !isClosed(entry.id)) as Array<{
   id: ColumnStatus;
   name: string;
 }>;
@@ -86,37 +108,37 @@ function byNewest(a: BoardOrder, b: BoardOrder): number {
 
 export function OrderBoard({
   orders: initialOrders,
-  doneTotal: initialDoneTotal,
+  closedTotals: initialClosedTotals,
   currencySymbol,
   smsReady,
 }: {
   orders: BoardOrder[];
-  doneTotal: number;
+  closedTotals: ClosedTotals;
   currencySymbol: string;
   smsReady: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [orders, setOrders] = useState(initialOrders);
-  const [doneTotal, setDoneTotal] = useState(initialDoneTotal);
-  const [known, setKnown] = useState({ orders: initialOrders, doneTotal: initialDoneTotal });
-  if (known.orders !== initialOrders || known.doneTotal !== initialDoneTotal) {
-    setKnown({ orders: initialOrders, doneTotal: initialDoneTotal });
+  const [closedTotals, setClosedTotals] = useState(initialClosedTotals);
+  const [known, setKnown] = useState({ orders: initialOrders, closedTotals: initialClosedTotals });
+  if (known.orders !== initialOrders || known.closedTotals !== initialClosedTotals) {
+    setKnown({ orders: initialOrders, closedTotals: initialClosedTotals });
     setOrders(initialOrders);
-    setDoneTotal(initialDoneTotal);
+    setClosedTotals(initialClosedTotals);
   }
 
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [showDone, setShowDone] = useState(false);
+  const [shownClosed, setShownClosed] = useState<ClosedStatus | null>(null);
   const [error, setError] = useState("");
-  const [doneFlash, setDoneFlash] = useState(0);
+  const [closedFlash, setClosedFlash] = useState<Record<ClosedStatus, number>>({ done: 0, cancelled: 0 });
   const [smsOrder, setSmsOrder] = useState<BoardOrder | null>(null);
   const [smsSending, setSmsSending] = useState(false);
   const [smsProblem, setSmsProblem] = useState("");
 
   const scroller = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
-  const doneZone = useRef<HTMLDivElement>(null);
+  const closedZones = useRef(new Map<ClosedStatus, HTMLElement>());
   const nodes = useRef(new Map<number, HTMLElement>());
   const before = useRef<Map<number, DOMRect> | null>(null);
   const pending = useRef<Pending | null>(null);
@@ -154,7 +176,7 @@ export function OrderBoard({
         { duration: 320, easing: EASING },
       );
     }
-  }, [orders, showDone]);
+  }, [orders, shownClosed]);
 
   const setDragState = (next: Drag | null) => {
     dragRef.current = next;
@@ -183,24 +205,25 @@ export function OrderBoard({
 
   const move = (order: BoardOrder, status: OrderStatus, dropRect: DOMRect | null) => {
     const previous = orders;
-    const previousDone = doneTotal;
+    const previousClosed = closedTotals;
     snapshot(dropRect ? new Map([[order.id, dropRect]]) : undefined);
     setOrders((current) =>
       current.map((entry) => (entry.id === order.id ? { ...entry, status } : entry)).sort(byNewest),
     );
-    if (status === "done") {
-      setDoneTotal((count) => count + 1);
-      setDoneFlash((count) => count + 1);
-    } else if (order.status === "done") {
-      setDoneTotal((count) => Math.max(0, count - 1));
-    }
+    setClosedTotals((totals) => {
+      const next = { ...totals };
+      if (isClosed(status)) next[status] += 1;
+      if (isClosed(order.status)) next[order.status] = Math.max(0, next[order.status] - 1);
+      return next;
+    });
+    if (isClosed(status)) setClosedFlash((flash) => ({ ...flash, [status]: flash[status] + 1 }));
     setError("");
     startTransition(async () => {
       const result = await setOrderStatusAction(order.id, status);
       if (!result.ok) {
         snapshot();
         setOrders(previous);
-        setDoneTotal(previousDone);
+        setClosedTotals(previousClosed);
         setError(`Заказ №${order.id}: ${result.problems.join("; ")}`);
         return;
       }
@@ -240,8 +263,9 @@ export function OrderBoard({
       return;
     }
 
-    if (status === "done" && !showDone && ghost.current && doneZone.current) {
-      const zone = doneZone.current.getBoundingClientRect();
+    const closedZone = isClosed(status) && shownClosed !== status ? closedZones.current.get(status) : undefined;
+    if (closedZone && ghost.current) {
+      const zone = closedZone.getBoundingClientRect();
       const height = ghost.current.offsetHeight;
       const toLeft = zone.left + zone.width / 2 - current.width / 2;
       const toTop = zone.top + zone.height / 2 - height / 2;
@@ -392,7 +416,8 @@ export function OrderBoard({
     }
   };
 
-  const doneOrders = orders.filter((order) => order.status === "done");
+  const shownOrders = shownClosed ? orders.filter((order) => order.status === shownClosed) : [];
+  const shownMeta = CLOSED.find((entry) => entry.id === shownClosed);
 
   return (
     <div className="space-y-3">
@@ -417,7 +442,10 @@ export function OrderBoard({
                 }`}
               >
                 <header className="flex items-center justify-between px-1.5 pb-2 pt-1">
-                  <span className={`badge order-status order-status-${column.id}`}>{column.name}</span>
+                  <span className={`badge order-status order-status-${column.id} gap-1`}>
+                    <OrderStatusIcon status={column.id} />
+                    {column.name}
+                  </span>
                   <span className="tnum text-xs text-brand-400">{items.length}</span>
                 </header>
                 <div className="flex min-h-24 flex-1 flex-col gap-2">
@@ -432,56 +460,65 @@ export function OrderBoard({
             );
           })}
 
-          <section
-            ref={doneZone}
-            data-board-status="done"
-            aria-label="Выполнен"
-            className={`relative flex w-56 shrink-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-card border-2 border-dashed p-4 text-center transition-all duration-300 ${
-              drag && drag.target === "done" && drag.order.status !== "done"
-                ? "scale-[1.02] border-green-600 bg-green-50"
-                : drag
-                  ? "border-brand-300 bg-brand-50"
-                  : "border-brand-200 bg-transparent"
-            }`}
-          >
-            <span
-              key={doneFlash}
-              className={`flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-white ${
-                doneFlash ? "animate-[board-done-pop_420ms_ease-out]" : ""
-              }`}
-            >
-              <CheckIcon className="h-6 w-6" />
-            </span>
-            <span className="text-sm font-semibold text-brand-900">Выполнен</span>
-            <span className="text-xs text-brand-400">Перетащите сюда — заказ закроется и скроется с доски</span>
-            <button
-              type="button"
-              onClick={() => {
-                snapshot();
-                setShowDone((value) => !value);
-              }}
-              className="btn-secondary px-3 py-1.5 text-xs"
-            >
-              {showDone ? "Скрыть выполненные" : "Показать выполненные"}{" "}
-              <span className="tnum opacity-70">{doneTotal}</span>
-            </button>
-          </section>
+          {CLOSED.map((zone) => {
+            const flash = closedFlash[zone.id];
+            return (
+              <section
+                key={zone.id}
+                ref={(node) => {
+                  if (node) closedZones.current.set(zone.id, node);
+                  else closedZones.current.delete(zone.id);
+                }}
+                data-board-status={zone.id}
+                aria-label={STATUS_NAMES[zone.id]}
+                className={`relative flex w-56 shrink-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-card border-2 border-dashed p-4 text-center transition-all duration-300 ${
+                  drag && drag.target === zone.id && drag.order.status !== zone.id
+                    ? zone.tone
+                    : drag
+                      ? "border-brand-300 bg-brand-50"
+                      : "border-brand-200 bg-transparent"
+                }`}
+              >
+                <span
+                  key={flash}
+                  className={`order-status order-status-${zone.id} flex h-12 w-12 items-center justify-center rounded-full ${
+                    flash ? "animate-[board-done-pop_420ms_ease-out]" : ""
+                  }`}
+                >
+                  <OrderStatusIcon status={zone.id} className="h-6 w-6" />
+                </span>
+                <span className="text-sm font-semibold text-brand-900">{STATUS_NAMES[zone.id]}</span>
+                <span className="text-xs text-brand-400">{zone.hint}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    snapshot();
+                    setShownClosed((current) => (current === zone.id ? null : zone.id));
+                  }}
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                >
+                  {shownClosed === zone.id ? `Скрыть ${zone.plural}` : `Показать ${zone.plural}`}{" "}
+                  <span className="tnum opacity-70">{closedTotals[zone.id]}</span>
+                </button>
+              </section>
+            );
+          })}
         </div>
       </div>
 
-      {showDone && (
-        <section data-board-status="done" className="card p-3" aria-label="Выполненные заказы">
-          <h2 className="mb-2 px-1 text-sm font-semibold text-brand-900">
-            Выполненные <span className="tnum font-normal text-brand-400">{doneTotal}</span>
+      {shownClosed && shownMeta && (
+        <section data-board-status={shownClosed} className="card p-3" aria-label={`${STATUS_NAMES[shownClosed]} заказы`}>
+          <h2 className="mb-2 px-1 text-sm font-semibold text-brand-900 first-letter:uppercase">
+            {shownMeta.plural} <span className="tnum font-normal text-brand-400">{closedTotals[shownClosed]}</span>
           </h2>
-          {doneOrders.length === 0 ? (
-            <p className="px-1 py-4 text-sm text-brand-400">Выполненных заказов нет.</p>
+          {shownOrders.length === 0 ? (
+            <p className="px-1 py-4 text-sm text-brand-400">Заказов нет.</p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{doneOrders.map(card)}</div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{shownOrders.map(card)}</div>
           )}
-          {doneTotal > doneOrders.length && (
+          {closedTotals[shownClosed] > shownOrders.length && (
             <p className="mt-2 px-1 text-xs text-brand-400">
-              Показаны последние {doneOrders.length}. Все — в списке, вкладка «{STATUS_NAMES.done}».
+              Показаны последние {shownOrders.length}. Все — в списке, вкладка «{STATUS_NAMES[shownClosed]}».
             </p>
           )}
         </section>

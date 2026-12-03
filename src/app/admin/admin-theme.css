@@ -1,185 +1,204 @@
 [data-admin-theme] {
-  --a-chart-1: #2a78d6;
-  --a-chart-2: #eb6834;
-  --a-bg: #f3f6f6;
-  --a-surface: #ffffff;
-  --a-ink: #1a2b20;
-  --a-green: #1e362d;
-  --a-green-light: #2f4a3d;
-  --a-brass: #c8b48e;
-  --a-brass-edge: #b8a586;
-  --a-bronze: #7a6a56;
-  --a-ivory: #f3ede2;
-  --a-cta: var(--a-green);
-  --a-cta-hover: var(--a-ink);
-  --a-cta-ink: var(--a-ivory);
-  --a-warn: var(--a-bronze);
-  --a-ok: var(--a-green);
-  --a-nav-bg: var(--a-green);
-  --a-nav-ink: color-mix(in srgb, var(--a-ivory) 60%, var(--a-green));
-  --a-nav-active: var(--a-brass);
+  --neon-lime: #4d8f00;
+  --neon-cyan: #0891b2;
+  --neon-amber: #d97706;
+  --neon-violet: #9333ea;
+  --neon-pink: #e11d48;
+  --neon-sky: #2563eb;
+  --neon-glow: 0.35;
 
-  --color-brand-50: color-mix(in srgb, var(--a-ink) 3%, var(--a-bg));
-  --color-brand-100: color-mix(in srgb, var(--a-ink) 10%, var(--a-surface));
-  --color-brand-200: color-mix(in srgb, var(--a-ink) 19%, var(--a-surface));
-  --color-brand-300: color-mix(in srgb, var(--a-ink) 40%, var(--a-surface));
-  --color-brand-400: color-mix(in srgb, var(--a-ink) 55%, var(--a-surface));
-  --color-brand-500: color-mix(in srgb, var(--a-ink) 66%, var(--a-surface));
+  --a-chart-1: var(--neon-cyan);
+  --a-chart-2: var(--neon-pink);
+  --a-bg: #edf2f7;
+  --a-surface: #ffffff;
+  --a-ink: #0f1d2a;
+  --a-primary: #0e7490;
+  --a-primary-strong: #0b5f75;
+  --a-primary-ink: #ffffff;
+  --a-gradient: linear-gradient(135deg, #0891b2 0%, #0f766e 55%, #15803d 100%);
+  --a-gradient-hover: linear-gradient(135deg, #0e7490 0%, #115e59 55%, #166534 100%);
+  --a-glow: rgb(8 145 178 / 0.35);
+  --a-aurora-1: rgb(8 145 178 / 0.12);
+  --a-aurora-2: rgb(147 51 234 / 0.08);
+  --a-aurora-3: rgb(101 163 13 / 0.08);
+  --a-card-shadow: 0 1px 2px rgb(15 29 42 / 0.05), 0 10px 30px -16px rgb(15 29 42 / 0.18);
+  --a-nav-bg: #0c1825;
+  --a-nav-ink: #8ea3b8;
+  --a-nav-active: #22d3ee;
+  --a-badge: #f59e0b;
+  --a-badge-ink: #1c1203;
+
+  --color-brand-50: var(--a-bg);
+  --color-brand-100: color-mix(in srgb, var(--a-ink) 8%, var(--a-surface));
+  --color-brand-200: color-mix(in srgb, var(--a-ink) 16%, var(--a-surface));
+  --color-brand-300: color-mix(in srgb, var(--a-ink) 36%, var(--a-surface));
+  --color-brand-400: color-mix(in srgb, var(--a-ink) 52%, var(--a-surface));
+  --color-brand-500: color-mix(in srgb, var(--a-ink) 64%, var(--a-surface));
   --color-brand-600: color-mix(in srgb, var(--a-ink) 78%, var(--a-surface));
-  --color-brand-700: var(--a-green);
-  --color-brand-800: color-mix(in srgb, var(--a-ink) 94%, var(--a-surface));
+  --color-brand-700: var(--a-primary);
+  --color-brand-800: color-mix(in srgb, var(--a-ink) 92%, var(--a-surface));
   --color-brand-900: var(--a-ink);
   --color-white: var(--a-surface);
-  --color-accent-100: color-mix(in srgb, var(--a-green) 14%, var(--a-surface));
-  --color-accent-300: var(--a-green-light);
-  --color-accent-400: var(--a-green);
-  --color-accent-500: var(--a-ink);
-  --color-accent-600: var(--a-ink);
-  --color-accent-glow: rgb(30 54 45 / 0.22);
-
-  --color-amber-50: color-mix(in srgb, var(--a-brass) 14%, var(--a-surface));
-  --color-amber-100: color-mix(in srgb, var(--a-brass) 26%, var(--a-surface));
-  --color-amber-200: color-mix(in srgb, var(--a-brass) 45%, var(--a-surface));
-  --color-amber-300: var(--a-brass-edge);
-  --color-amber-400: var(--a-bronze);
-  --color-amber-600: var(--a-bronze);
-  --color-amber-700: color-mix(in srgb, var(--a-warn) 85%, var(--a-ink));
-  --color-amber-800: color-mix(in srgb, var(--a-warn) 70%, var(--a-ink));
-  --color-amber-900: color-mix(in srgb, var(--a-warn) 55%, var(--a-ink));
-  --color-amber-950: var(--a-ivory);
-  --color-green-50: color-mix(in srgb, var(--a-ok) 7%, var(--a-surface));
-  --color-green-100: color-mix(in srgb, var(--a-ok) 14%, var(--a-surface));
-  --color-green-200: color-mix(in srgb, var(--a-ok) 25%, var(--a-surface));
-  --color-green-300: color-mix(in srgb, var(--a-ok) 40%, var(--a-surface));
-  --color-green-600: var(--a-green-light);
-  --color-green-700: var(--a-ok);
-  --color-green-800: color-mix(in srgb, var(--a-ok) 80%, var(--a-ink));
-  --color-green-900: var(--a-ink);
-  --color-emerald-100: var(--color-green-100);
-  --color-emerald-700: var(--color-green-700);
-  --color-emerald-800: var(--color-green-800);
-  --color-sky-100: var(--color-green-100);
-  --color-sky-800: var(--color-green-800);
-  --color-sky-900: var(--color-green-900);
-  --color-blue-100: var(--color-green-100);
-  --color-blue-900: var(--color-green-900);
-  --color-violet-100: var(--color-amber-100);
-  --color-violet-900: var(--color-amber-900);
+  --color-accent-100: color-mix(in srgb, var(--a-primary) 14%, var(--a-surface));
+  --color-accent-300: color-mix(in srgb, var(--a-primary) 60%, var(--a-surface));
+  --color-accent-400: var(--a-primary);
+  --color-accent-500: var(--a-primary-strong);
+  --color-accent-600: var(--a-primary-strong);
+  --color-accent-glow: var(--a-glow);
 }
 
-:root[data-admin-theme] body {
-  background: var(--color-brand-50);
+:root[data-admin-theme] body,
+.admin-panel[data-admin-theme] {
+  background:
+    radial-gradient(1100px 520px at 100% -8%, var(--a-aurora-1), transparent 70%),
+    radial-gradient(900px 480px at -8% 108%, var(--a-aurora-2), transparent 70%),
+    radial-gradient(700px 400px at 45% 50%, var(--a-aurora-3), transparent 75%),
+    var(--color-brand-50);
+  background-attachment: fixed;
+}
+
+[data-admin-theme] .card {
+  border-color: color-mix(in srgb, var(--a-ink) 7%, var(--a-surface));
+  box-shadow: var(--a-card-shadow);
 }
 
 [data-admin-theme] :is(.btn-primary, .btn-accent) {
-  background: var(--a-cta);
-  color: var(--a-cta-ink);
+  background: var(--a-gradient);
+  color: var(--a-primary-ink);
   text-shadow: none;
-  box-shadow: none;
+  box-shadow: 0 6px 18px -8px var(--a-glow);
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
 }
 
-[data-admin-theme] :is(.btn-primary, .btn-accent):hover {
-  background: var(--a-cta-hover);
+[data-admin-theme] :is(.btn-primary, .btn-accent):hover:not(:disabled) {
+  background: var(--a-gradient-hover);
+  box-shadow: 0 10px 24px -8px var(--a-glow);
+}
+
+[data-admin-theme] :is(.btn-primary, .btn-accent):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+[data-admin-theme] .bg-brand-700 {
+  background-image: var(--a-gradient);
+  box-shadow: 0 6px 16px -8px var(--a-glow);
+}
+
+[data-admin-theme] .field:focus {
+  border-color: var(--a-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-primary) 22%, transparent);
 }
 
 [data-admin-theme] ::selection {
-  background: var(--a-brass);
+  background: color-mix(in srgb, var(--neon-cyan) 35%, transparent);
   color: var(--a-ink);
 }
 
 [data-admin-theme="dark"] {
-  --a-chart-1: #3987e5;
-  --a-chart-2: #d95926;
-  --a-bg: #1a2b20;
-  --a-surface: #1e362d;
-  --a-ink: #f4f2ee;
-  --a-cta: var(--a-brass);
-  --a-cta-hover: var(--a-brass-edge);
-  --a-cta-ink: #1a2b20;
-  --a-warn: var(--a-brass);
-  --a-ok: var(--a-brass-edge);
-  --a-nav-bg: #1a2b20;
-  --a-nav-ink: color-mix(in srgb, var(--a-ivory) 55%, #1a2b20);
+  --neon-lime: #a3e635;
+  --neon-cyan: #22d3ee;
+  --neon-amber: #fbbf24;
+  --neon-violet: #c084fc;
+  --neon-pink: #fb7185;
+  --neon-sky: #60a5fa;
+  --neon-glow: 0.75;
 
-  --color-brand-50: var(--a-bg);
-  --color-brand-100: color-mix(in srgb, var(--a-ink) 9%, var(--a-surface));
-  --color-brand-200: color-mix(in srgb, var(--a-ink) 18%, var(--a-surface));
-  --color-brand-300: color-mix(in srgb, var(--a-ink) 36%, var(--a-surface));
+  --a-bg: #08111b;
+  --a-surface: #0f1b29;
+  --a-ink: #e6eef6;
+  --a-primary: #22d3ee;
+  --a-primary-strong: #67e8f9;
+  --a-primary-ink: #04111a;
+  --a-gradient: linear-gradient(135deg, #22d3ee 0%, #2dd4bf 50%, #a3e635 100%);
+  --a-gradient-hover: linear-gradient(135deg, #67e8f9 0%, #5eead4 50%, #bef264 100%);
+  --a-glow: rgb(34 211 238 / 0.45);
+  --a-aurora-1: rgb(34 211 238 / 0.10);
+  --a-aurora-2: rgb(192 132 252 / 0.09);
+  --a-aurora-3: rgb(163 230 53 / 0.05);
+  --a-card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --a-nav-bg: #060d16;
+  --a-nav-ink: #7f93a8;
+  --a-nav-active: #22d3ee;
+
+  --color-brand-100: color-mix(in srgb, var(--a-ink) 8%, var(--a-surface));
+  --color-brand-200: color-mix(in srgb, var(--a-ink) 16%, var(--a-surface));
+  --color-brand-300: color-mix(in srgb, var(--a-ink) 34%, var(--a-surface));
   --color-brand-400: color-mix(in srgb, var(--a-ink) 50%, var(--a-surface));
   --color-brand-500: color-mix(in srgb, var(--a-ink) 62%, var(--a-surface));
   --color-brand-600: color-mix(in srgb, var(--a-ink) 76%, var(--a-surface));
-  --color-brand-700: var(--a-brass);
-  --color-brand-800: color-mix(in srgb, var(--a-ink) 92%, var(--a-surface));
-  --color-accent-100: color-mix(in srgb, var(--a-brass) 18%, var(--a-surface));
-  --color-accent-300: var(--a-brass-edge);
-  --color-accent-400: var(--a-brass);
-  --color-accent-500: var(--a-brass-edge);
-  --color-accent-600: var(--a-bronze);
-  --color-accent-glow: rgb(200 180 142 / 0.25);
+  --color-brand-800: color-mix(in srgb, var(--a-ink) 90%, var(--a-surface));
 
-  --color-amber-50: color-mix(in srgb, var(--a-brass) 10%, var(--a-surface));
-  --color-amber-100: color-mix(in srgb, var(--a-brass) 18%, var(--a-surface));
-  --color-amber-200: color-mix(in srgb, var(--a-brass) 30%, var(--a-surface));
-  --color-amber-300: var(--a-bronze);
-  --color-amber-400: var(--a-brass);
-  --color-amber-700: var(--a-brass);
-  --color-amber-800: color-mix(in srgb, var(--a-brass) 60%, var(--a-ivory));
-  --color-amber-900: var(--a-ivory);
-  --color-amber-950: #1a2b20;
-  --color-green-50: color-mix(in srgb, var(--a-ink) 5%, var(--a-surface));
-  --color-green-100: color-mix(in srgb, var(--a-ink) 9%, var(--a-surface));
-  --color-green-200: color-mix(in srgb, var(--a-ink) 15%, var(--a-surface));
-  --color-green-300: var(--a-green-light);
-  --color-green-600: var(--a-brass-edge);
-  --color-green-700: var(--a-brass-edge);
-  --color-green-800: color-mix(in srgb, var(--a-brass-edge) 60%, var(--a-ivory));
-  --color-green-900: var(--a-ivory);
-
-  --color-red-50: color-mix(in srgb, oklch(0.577 0.245 27.325) 14%, var(--a-surface));
-  --color-red-100: color-mix(in srgb, oklch(0.577 0.245 27.325) 20%, var(--a-surface));
-  --color-red-200: color-mix(in srgb, oklch(0.577 0.245 27.325) 32%, var(--a-surface));
-  --color-red-300: color-mix(in srgb, oklch(0.577 0.245 27.325) 48%, var(--a-surface));
-  --color-red-400: oklch(0.704 0.191 22.216);
-  --color-red-600: oklch(0.808 0.114 19.571);
-  --color-red-700: oklch(0.808 0.114 19.571);
-  --color-red-800: oklch(0.885 0.062 18.334);
-  --color-red-900: oklch(0.936 0.032 17.717);
+  --color-amber-50: color-mix(in srgb, #f59e0b 12%, var(--a-surface));
+  --color-amber-100: color-mix(in srgb, #f59e0b 22%, var(--a-surface));
+  --color-amber-200: color-mix(in srgb, #f59e0b 34%, var(--a-surface));
+  --color-amber-300: color-mix(in srgb, #f59e0b 55%, var(--a-surface));
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-orange-100: color-mix(in srgb, #f97316 22%, var(--a-surface));
+  --color-orange-800: #fdba74;
+  --color-green-50: color-mix(in srgb, #22c55e 10%, var(--a-surface));
+  --color-green-100: color-mix(in srgb, #22c55e 20%, var(--a-surface));
+  --color-green-200: color-mix(in srgb, #22c55e 32%, var(--a-surface));
+  --color-green-300: color-mix(in srgb, #22c55e 50%, var(--a-surface));
+  --color-green-600: #4ade80;
+  --color-green-700: #4ade80;
+  --color-green-800: #86efac;
+  --color-green-900: #bbf7d0;
+  --color-emerald-100: color-mix(in srgb, #10b981 20%, var(--a-surface));
+  --color-emerald-700: #34d399;
+  --color-emerald-800: #6ee7b7;
+  --color-sky-100: color-mix(in srgb, #0ea5e9 22%, var(--a-surface));
+  --color-sky-800: #7dd3fc;
+  --color-sky-900: #bae6fd;
+  --color-blue-100: color-mix(in srgb, #3b82f6 22%, var(--a-surface));
+  --color-blue-900: #bfdbfe;
+  --color-violet-100: color-mix(in srgb, #8b5cf6 22%, var(--a-surface));
+  --color-violet-900: #ddd6fe;
+  --color-red-50: color-mix(in srgb, #ef4444 12%, var(--a-surface));
+  --color-red-100: color-mix(in srgb, #ef4444 20%, var(--a-surface));
+  --color-red-200: color-mix(in srgb, #ef4444 32%, var(--a-surface));
+  --color-red-300: color-mix(in srgb, #ef4444 48%, var(--a-surface));
+  --color-red-400: #f87171;
+  --color-red-600: #fca5a5;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
   color-scheme: dark;
 }
 
 .order-status {
-  box-shadow: inset 0 0 0 1px rgb(200 180 142 / 0.35);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
 }
 
 .order-status-new {
-  background: var(--a-brass);
-  color: #1a2b20;
+  background: color-mix(in srgb, var(--neon-amber) 18%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-amber) 75%, var(--a-ink));
 }
 
 .order-status-called {
-  background: var(--a-bronze);
-  color: var(--a-ivory);
+  background: color-mix(in srgb, var(--neon-violet) 16%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-violet) 80%, var(--a-ink));
 }
 
 .order-status-ready {
-  background: var(--a-ivory);
-  color: var(--a-green);
+  background: color-mix(in srgb, var(--neon-cyan) 18%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-cyan) 75%, var(--a-ink));
 }
 
 .order-status-shipped {
-  background: var(--a-green-light);
-  color: var(--a-ivory);
+  background: color-mix(in srgb, var(--neon-sky) 16%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-sky) 80%, var(--a-ink));
 }
 
 .order-status-done {
-  background: var(--a-green);
-  color: var(--a-brass);
+  background: color-mix(in srgb, var(--neon-lime) 18%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-lime) 75%, var(--a-ink));
 }
 
 .order-status-cancelled {
-  background: transparent;
-  color: var(--color-brand-500);
-  box-shadow: inset 0 0 0 1px var(--color-brand-300);
+  background: color-mix(in srgb, var(--neon-pink) 10%, var(--a-surface));
+  color: color-mix(in srgb, var(--neon-pink) 75%, var(--a-ink));
 }
 
 @keyframes board-done-pop {
@@ -188,11 +207,11 @@
   }
   40% {
     transform: scale(1.35);
-    box-shadow: 0 0 0 10px rgb(200 180 142 / 0.35);
+    box-shadow: 0 0 0 10px color-mix(in srgb, currentColor 30%, transparent);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgb(200 180 142 / 0);
+    box-shadow: 0 0 0 0 transparent;
   }
 }
 
@@ -216,8 +235,8 @@
   height: calc(3.75rem + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--a-nav-bg);
-  border-top: 1px solid rgb(184 165 134 / 0.25);
-  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.25);
+  border-top: 1px solid rgb(34 211 238 / 0.18);
+  box-shadow: 0 -10px 30px -10px rgb(8 145 178 / 0.35);
 }
 
 .admin-bottom-item {
@@ -240,7 +259,7 @@
 }
 
 .admin-bottom-item.is-active svg {
-  filter: drop-shadow(0 0 6px rgb(200 180 142 / 0.45));
+  filter: drop-shadow(0 0 8px rgb(34 211 238 / 0.7));
 }
 
 .admin-bottom-badge {
@@ -251,8 +270,8 @@
   height: 17px;
   padding: 0 4px;
   border-radius: 9999px;
-  background: var(--a-brass);
-  color: #1a2b20;
+  background: var(--a-badge);
+  color: var(--a-badge-ink);
   font-size: 10px;
   font-weight: 700;
   line-height: 17px;
@@ -285,31 +304,31 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.875rem 0.75rem 0.875rem 1rem;
-  border: 1px solid rgb(200 180 142 / 0.35);
+  border: 1px solid rgb(34 211 238 / 0.3);
   border-radius: 1rem;
-  background: #1e362d;
-  color: #f4f2ee;
+  background: #0c1825;
+  color: #e6eef6;
   box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.55);
 }
 
 .admin-update-button {
   flex-shrink: 0;
   border-radius: 9999px;
-  background: #c8b48e;
-  color: #1a2b20;
+  background: linear-gradient(135deg, #22d3ee, #a3e635);
+  color: #04111a;
   padding: 0.5rem 1rem;
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .admin-update-button:hover {
-  background: #b8a586;
+  filter: brightness(1.08);
 }
 
 .admin-update-later {
   flex-shrink: 0;
   padding: 0.25rem 0.5rem;
-  color: rgb(243 237 226 / 0.6);
+  color: rgb(230 238 246 / 0.6);
   font-size: 1.25rem;
   line-height: 1;
 }
@@ -324,25 +343,8 @@
 }
 
 .neon-dash {
-  --neon-lime: #5f9e00;
-  --neon-cyan: #0891b2;
-  --neon-amber: #d97706;
-  --neon-violet: #9333ea;
-  --neon-pink: #e11d48;
-  --neon-sky: #2563eb;
-  --neon-glow: 0.3;
   --a-chart-1: var(--neon-lime);
   --a-chart-2: var(--neon-pink);
-}
-
-[data-admin-theme="dark"] .neon-dash {
-  --neon-lime: #a2db00;
-  --neon-cyan: #22d3ee;
-  --neon-amber: #fbbf24;
-  --neon-violet: #c084fc;
-  --neon-pink: #fb7185;
-  --neon-sky: #60a5fa;
-  --neon-glow: 0.7;
 }
 
 .neon-lime { color: var(--neon-lime); }

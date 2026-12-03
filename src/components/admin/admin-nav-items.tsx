@@ -4,7 +4,6 @@ import {
   ChartIcon,
   ClockIcon,
   DocumentIcon,
-  DownloadIcon,
   FolderIcon,
   GearIcon,
   GridIcon,
@@ -13,7 +12,6 @@ import {
   ImagePlusIcon,
   ListIcon,
   PackageIcon,
-  SendIcon,
   SparkIcon,
   SparkleListIcon,
   TrashIcon,
@@ -29,7 +27,7 @@ export interface NavLink {
   label: string;
   exact?: boolean;
   also?: string[];
-  badge?: "orders" | "customers" | "service" | "waitlist";
+  badge?: "orders" | "customers" | "service" | "waitlist" | "extra";
   icon: (props: React.SVGProps<SVGSVGElement>) => React.ReactElement;
 }
 
@@ -38,6 +36,36 @@ export interface NavGroup {
   links: NavLink[];
   icon?: NavLink["icon"];
 }
+
+export const EXTRA_HREF = "/admin/extra/";
+
+export const EXTRA_GROUPS: NavGroup[] = [
+  {
+    label: "Работа с клиентами",
+    links: [
+      { href: "/admin/service-requests/", label: "Установка", badge: "service", icon: WrenchIcon },
+      { href: "/admin/waitlist/", label: "Лист ожидания", badge: "waitlist", icon: ClockIcon },
+    ],
+  },
+  {
+    label: "Контент",
+    links: [
+      { href: "/admin/articles/", label: "Статьи", icon: DocumentIcon },
+      { href: "/admin/composer/", label: "Генератор картинок", icon: ImagePlusIcon },
+      { href: "/admin/ai/", label: "Нейросеть для текста", icon: SparkIcon },
+    ],
+  },
+  {
+    label: "Справочник",
+    links: [
+      { href: "/admin/vdf-prices/", label: "Курсы и цены", icon: ChartIcon },
+      { href: "/admin/cars/", label: "Автомобили", icon: CarIcon },
+      { href: "/admin/unused-photos/", label: "Неиспользуемые фото", icon: TrashIcon },
+    ],
+  },
+];
+
+export const EXTRA_LINKS: NavLink[] = EXTRA_GROUPS.flatMap((group) => group.links);
 
 export const NAV: Array<NavLink | NavGroup> = [
   { href: "/admin/", label: "Сводка", exact: true, also: ["/admin/traffic/", "/admin/seo/"], icon: HomeIcon },
@@ -54,27 +82,13 @@ export const NAV: Array<NavLink | NavGroup> = [
   },
   { href: "/admin/orders/", label: "Заказы", badge: "orders", icon: CartIcon },
   { href: "/admin/accounting/", label: "Бухгалтерия", icon: WalletIcon },
-  { href: "/admin/service-requests/", label: "Установка", badge: "service", icon: WrenchIcon },
   { href: "/admin/customers/", label: "Покупатели", badge: "customers", icon: UserIcon },
-  { href: "/admin/waitlist/", label: "Лист ожидания", badge: "waitlist", icon: ClockIcon },
-  { href: "/admin/articles/", label: "Статьи", icon: DocumentIcon },
-  { href: "/admin/business-posts/", label: "Посты в Яндексе", icon: SendIcon },
   {
-    label: "Импорт",
-    icon: DownloadIcon,
-    links: [
-      { href: "/admin/vdf-prices/", label: "Курсы и цены", icon: ChartIcon },
-    ],
-  },
-  {
-    label: "Справочник",
+    href: EXTRA_HREF,
+    label: "Дополнительно",
+    also: EXTRA_LINKS.map((link) => link.href),
+    badge: "extra",
     icon: SparkleListIcon,
-    links: [
-      { href: "/admin/cars/", label: "Автомобили", icon: CarIcon },
-      { href: "/admin/unused-photos/", label: "Неиспользуемые фото", icon: TrashIcon },
-      { href: "/admin/ai/", label: "Нейросеть для текста", icon: SparkIcon },
-      { href: "/admin/composer/", label: "Генератор картинок", icon: ImagePlusIcon },
-    ],
   },
   { href: "/admin/settings/", label: "Настройки", icon: GearIcon },
 ];
@@ -85,18 +99,17 @@ export const NAV_LINKS: NavLink[] = NAV.flatMap((item) => (isGroup(item) ? item.
 
 const MOBILE_SECTIONS: Array<{ label: string; hrefs: string[] }> = [
   { label: "Главное", hrefs: ["/admin/"] },
-  { label: "Продажи", hrefs: ["/admin/orders/", "/admin/accounting/", "/admin/service-requests/", "/admin/customers/", "/admin/waitlist/"] },
+  { label: "Продажи", hrefs: ["/admin/orders/", "/admin/accounting/", "/admin/customers/"] },
   {
     label: "Товары",
     hrefs: ["/admin/products/", "/admin/categories/", "/admin/frame-types/", "/admin/incomplete/", "/admin/out-of-stock/"],
   },
-  { label: "Контент", hrefs: ["/admin/articles/", "/admin/business-posts/", "/admin/composer/", "/admin/ai/"] },
-  { label: "Справочник", hrefs: ["/admin/cars/", "/admin/vdf-prices/", "/admin/unused-photos/"] },
+  { label: "Дополнительно", hrefs: EXTRA_LINKS.map((link) => link.href) },
   { label: "Система", hrefs: ["/admin/settings/"] },
 ];
 
 function mobileLink(href: string): NavLink[] {
-  const link = NAV_LINKS.find((item) => item.href === href);
+  const link = [...NAV_LINKS, ...EXTRA_LINKS].find((item) => item.href === href);
   return link ? [link] : [];
 }
 

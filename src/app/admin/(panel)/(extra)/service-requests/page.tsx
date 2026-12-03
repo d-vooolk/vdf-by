@@ -16,8 +16,20 @@ function date(timestamp: number): string {
   });
 }
 
-export default function ServiceRequestsPage() {
-  const requests = listServiceRequests();
+interface PageProps {
+  searchParams: Promise<{ archive?: string }>;
+}
+
+export default async function ServiceRequestsPage({ searchParams }: PageProps) {
+  const archive = (await searchParams).archive === "1";
+  const all = listServiceRequests();
+  const active = all.filter((request) => !request.done);
+  const archived = all.filter((request) => request.done);
+  const requests = archive ? archived : active;
+  const tabs = [
+    { href: "/admin/service-requests/", label: "Активные", count: active.length, current: !archive },
+    { href: "/admin/service-requests/?archive=1", label: "Архив", count: archived.length, current: archive },
+  ];
 
   return (
     <div className="space-y-5">
@@ -29,14 +41,31 @@ export default function ServiceRequestsPage() {
         </p>
       </div>
 
+      <nav className="flex flex-wrap gap-2" aria-label="Заявки">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={tab.current ? "page" : undefined}
+            className={`rounded-xl px-3 py-1.5 text-sm font-medium ${
+              tab.current ? "bg-brand-700 text-white" : "bg-brand-100 text-brand-700"
+            }`}
+          >
+            {tab.label} <span className="tnum opacity-70">{tab.count}</span>
+          </Link>
+        ))}
+      </nav>
+
       {requests.length === 0 ? (
-        <p className="card p-10 text-center text-sm text-brand-400">Заявок пока нет.</p>
+        <p className="card p-10 text-center text-sm text-brand-400">
+          {archive ? "Архив пуст." : "Активных заявок нет."}
+        </p>
       ) : (
         <ul className="card divide-y divide-brand-100">
           {requests.map((request) => (
             <li
               key={request.id}
-              className={`flex flex-wrap items-start gap-3 px-4 py-3 ${request.done ? "opacity-60" : ""}`}
+              className="flex flex-wrap items-start gap-3 px-4 py-3"
             >
               <span className="tnum w-12 shrink-0 text-xs text-brand-300">№{request.id}</span>
               <div className="min-w-0 flex-1 space-y-0.5 text-sm">

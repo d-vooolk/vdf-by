@@ -73,7 +73,9 @@ export function AdminNav({
           ? openService
           : badge === "waitlist"
             ? waitlistReady
-            : 0;
+            : badge === "extra"
+              ? openService + waitlistReady
+              : 0;
 
   const switchTheme = () => {
     const next = theme === "dark" ? "light" : "dark";

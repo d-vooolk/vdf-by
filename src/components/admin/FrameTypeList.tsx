@@ -285,31 +285,26 @@ const FrameTypeRow = memo(function FrameTypeRow({
 }) {
   const categoryQuery = `?category=${encodeURIComponent(categoryId)}`;
   return (
-    <li
-      className="flex flex-wrap items-center gap-x-2 gap-y-3 border-t border-brand-100 px-4 py-3 hover:bg-brand-50 sm:gap-x-4"
-    >
-      <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-4 gap-y-1 sm:order-none sm:grow sm:basis-[26rem]">
-        <Link
-          href={`/admin/frame-types/${row.type}/${categoryQuery}`}
-          prefetch={false}
-          className="flex min-w-0 flex-1 basis-56 items-center gap-x-4"
-        >
-          <span className="tnum w-16 shrink-0 text-base font-semibold text-brand-900">
-            {row.type}
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-brand-100 px-4 py-2.5 hover:bg-brand-50 sm:gap-x-4 sm:py-3">
+      <Link
+        href={`/admin/frame-types/${row.type}/${categoryQuery}`}
+        prefetch={false}
+        className="flex min-w-0 flex-1 basis-40 items-center gap-x-3 sm:basis-56 sm:gap-x-4"
+      >
+        <span className="tnum w-14 shrink-0 text-base font-semibold text-brand-900 sm:w-16">{row.type}</span>
+        {view === "standard" && (
+          <span className="tnum min-w-0 flex-1 truncate text-xs text-brand-500">
+            {row.sku} · {row.summary}
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm text-brand-900">
-              {row.name || <span className="text-brand-400">без названия</span>}
-            </span>
-            {view === "standard" && (
-              <span className="block text-xs text-brand-500">
-                <span className="tnum">{row.sku}</span>
-                {" · "}
-                {row.summary}
-              </span>
-            )}
-          </span>
-        </Link>
+        )}
+      </Link>
+      <FrameTypeStockField
+        categoryId={categoryId}
+        type={row.type}
+        initial={row.stockQty}
+        className="sm:order-last"
+      />
+      <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 sm:contents">
         {view === "warehouse" && (
           <span
             title="Артикул"
@@ -334,22 +329,16 @@ const FrameTypeRow = memo(function FrameTypeRow({
             mixed={row.storageMixed}
           />
         )}
-        <span className="tnum w-24 text-sm text-brand-500">
+        <span className="tnum text-sm whitespace-nowrap text-brand-500 sm:w-24">
           {row.productCount} {row.productCount === 1 ? "товар" : "товаров"}
         </span>
         {!row.uniform && (
           <span className="badge bg-amber-100 text-amber-900">у товаров разные значения</span>
         )}
       </div>
-      <FrameTypeStockField
-        categoryId={categoryId}
-        type={row.type}
-        initial={row.stockQty}
-        className="order-first sm:order-last"
-      />
       <PrintLabelButton
         target={{ categoryId, type: row.type }}
-        className="ml-auto p-2 text-brand-500 hover:text-brand-900 sm:ml-0"
+        className="p-2 text-brand-500 hover:text-brand-900"
       />
       <PrintLabelButton
         target={{ categoryId, type: row.type }}

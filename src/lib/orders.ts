@@ -467,9 +467,15 @@ export function deleteOrder(id: number): StockMove[] {
 /* Сводка для главной админки                                          */
 /* ------------------------------------------------------------------ */
 
-export interface OrderStats {
-  weekCounts: number[];
-  weekTotals: number[];
+export interface OrderMonth {
+  month: string;
+  count: number;
+  total: number;
+}
+
+export interface OrderMonthStats {
+  months: OrderMonth[];
+  previousToDate: { count: number; total: number };
 }
 
 export function orderStatusCounts(staff: boolean): Record<string, number> {
@@ -491,23 +497,45 @@ export function countNewOrders(): number {
   return row.n;
 }
 
-export function orderStats(weeks = 8): OrderStats {
-  const now = Date.now();
-  const weekMs = 7 * 24 * 60 * 60 * 1000;
+export function orderMonthStats(): OrderMonthStats {
   const rows = getDb()
-    .prepare("SELECT created_at, status, total FROM orders WHERE created_at >= ? AND staff = 0")
-    .all(now - weeks * weekMs) as Array<{ created_at: number; status: string; total: number }>;
+    .prepare("SELECT created_at, status, total FROM orders WHERE staff = 0 ORDER BY created_at")
+    .all() as Array<{ created_at: number; status: string; total: number }>;
 
-  const weekCounts = new Array<number>(weeks).fill(0);
-  const weekTotals = new Array<number>(weeks).fill(0);
+  const today = shopDay(Date.now());
+  const currentMonth = today.slice(0, 7);
+  const previousMonth = shiftMonth(currentMonth, -1);
+  const dayOfMonth = today.slice(8, 10);
+  const firstMonth = rows.length ? shopDay(rows[0].created_at).slice(0, 7) : currentMonth;
+
+  const months = new Map<string, OrderMonth>();
+  for (let month = firstMonth < previousMonth ? firstMonth : previousMonth; month <= currentMonth; month = shiftMonth(month, 1)) {
+    months.set(month, { month, count: 0, total: 0 });
+  }
+  const previousToDate = { count: 0, total: 0 };
   for (const row of rows) {
-    const index = weeks - 1 - Math.min(weeks - 1, Math.floor((now - row.created_at) / weekMs));
-    weekCounts[index] += 1;
-    // Отменённые в выручку не считаем — иначе цифра врёт в приятную сторону.
-    if (row.status !== "cancelled") weekTotals[index] += row.total;
+    const day = shopDay(row.created_at);
+    const entry = months.get(day.slice(0, 7));
+    if (!entry) continue;
+    const revenue = row.status === "cancelled" ? 0 : row.total;
+    entry.count += 1;
+    entry.total += revenue;
+    if (entry.month === previousMonth && day.slice(8, 10) <= dayOfMonth) {
+      previousToDate.count += 1;
+      previousToDate.total += revenue;
+    }
   }
 
-  return { weekCounts, weekTotals: weekTotals.map((sum) => Math.round(sum * 100) / 100) };
+  return {
+    months: [...months.values()].map((entry) => ({ ...entry, total: roundMoney(entry.total) })),
+    previousToDate: { count: previousToDate.count, total: roundMoney(previousToDate.total) },
+  };
+}
+
+function shiftMonth(month: string, by: number): string {
+  const [year, number] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, number - 1 + by, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 export interface OrderPoint {

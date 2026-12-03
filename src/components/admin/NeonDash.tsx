@@ -72,6 +72,7 @@ export function NeonTile({
   hint,
   spark,
   href,
+  className: extraClassName = "",
 }: {
   tone: NeonTone;
   icon: ReactNode;
@@ -81,6 +82,7 @@ export function NeonTile({
   hint?: ReactNode;
   spark?: number[];
   href?: string;
+  className?: string;
 }) {
   const body = (
     <>
@@ -96,7 +98,7 @@ export function NeonTile({
       {spark && <Sparkline values={spark} tone={tone} />}
     </>
   );
-  const className = `card neon-tile neon-${tone} flex min-h-32 min-w-0 flex-col px-3 pt-3 sm:min-h-36 sm:px-4 sm:pt-4 ${spark ? "" : "pb-3 sm:pb-4"}`;
+  const className = `card neon-tile neon-${tone} flex min-h-32 min-w-0 flex-col px-3 pt-3 sm:min-h-36 sm:px-4 sm:pt-4 ${spark ? "" : "pb-3 sm:pb-4"} ${extraClassName}`;
 
   return href ? (
     <Link href={href} className={className}>
@@ -236,5 +238,83 @@ export function NeonBars({ rows, tone, empty }: { rows: NeonBarRow[]; tone: Neon
         </li>
       ))}
     </ul>
+  );
+}
+
+export interface NeonMonthPoint {
+  month: string;
+  value: number;
+  note?: string;
+}
+
+function monthName(month: string, style: "short" | "long"): string {
+  const date = new Date(`${month}-15T12:00:00Z`);
+  const name = date.toLocaleDateString("ru-RU", { month: style, timeZone: "UTC" }).replace(".", "");
+  return style === "long" ? `${name} ${month.slice(0, 4)}` : `${name} ${month.slice(2, 4)}`;
+}
+
+export function NeonMonthsTile({
+  tone,
+  icon,
+  label,
+  points,
+  unit,
+  className = "",
+}: {
+  tone: NeonTone;
+  icon: ReactNode;
+  label: string;
+  points: NeonMonthPoint[];
+  unit: Unit;
+  className?: string;
+}) {
+  const max = Math.max(...points.map((point) => point.value), 1);
+  const total = points.reduce((sum, point) => sum + point.value, 0);
+  const last = points.length - 1;
+  const withUnit = (value: number) => `${formatNumber(value)} ${plural(value, ...unit)}`;
+
+  return (
+    <div className={`card neon-tile neon-${tone} flex min-h-32 min-w-0 flex-col p-3 sm:min-h-36 sm:p-4 ${className}`}>
+      <div className="flex items-center gap-2.5">
+        <span className="neon-icon max-sm:h-7 max-sm:w-7">{icon}</span>
+        <span className="min-w-0 text-[10px] leading-tight font-bold tracking-wide text-brand-500 uppercase sm:text-[11px] sm:tracking-wider">
+          {label}
+        </span>
+        <span className="tnum ml-auto text-xs text-brand-400">всего {withUnit(total)}</span>
+      </div>
+      {points.length ? (
+        <>
+          <div
+            className="mt-3 flex min-h-16 flex-1 items-end gap-[3px]"
+            role="img"
+            aria-label={`${label}: с ${monthName(points[0].month, "long")} по ${monthName(points[last].month, "long")}, всего ${withUnit(total)}`}
+          >
+            {points.map((point, index) => (
+              <div key={point.month} className="group relative flex h-full min-w-0 flex-1 items-end">
+                <div
+                  className={`neon-bar w-full rounded-t-[4px] bg-current ${index === last ? "" : "opacity-70 group-hover:opacity-100"}`}
+                  style={{ height: `${Math.max(3, (point.value / max) * 100)}%` }}
+                />
+                <span
+                  className={`pointer-events-none absolute bottom-full z-10 mb-1 rounded-lg border border-brand-100 bg-white px-2 py-1 text-xs whitespace-nowrap text-brand-900 opacity-0 shadow-md group-hover:opacity-100 ${
+                    index < points.length / 3 ? "left-0" : index > (points.length * 2) / 3 ? "right-0" : "left-1/2 -translate-x-1/2"
+                  }`}
+                >
+                  <span className="text-brand-400">{monthName(point.month, "long")}</span>{" "}
+                  <span className="tnum font-semibold">{withUnit(point.value)}</span>
+                  {point.note && <span className="tnum block text-brand-400">{point.note}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-1.5 flex justify-between text-[11px] text-brand-400">
+            <span>{monthName(points[0].month, "short")}</span>
+            {last > 0 && <span>{monthName(points[last].month, "short")}</span>}
+          </div>
+        </>
+      ) : (
+        <Empty />
+      )}
+    </div>
   );
 }

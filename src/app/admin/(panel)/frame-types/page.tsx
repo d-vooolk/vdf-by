@@ -6,7 +6,7 @@ import { FrameTypeList, type FrameTypeListRow } from "@/components/admin/FrameTy
 import { ProductsViewSwitch } from "@/components/admin/ProductsViewSwitch";
 import { PlusIcon } from "@/components/icons";
 import { FRAME_TYPES_VIEW_COOKIE, parseProductsView } from "@/lib/admin-prefs";
-import { formatPrice } from "@/lib/format";
+import { formatNumber } from "@/components/admin/SeoParts";
 import { getSite } from "@/lib/catalog";
 import { buildFrameSku } from "@/lib/frame-sku";
 import {
@@ -31,15 +31,9 @@ export default async function FrameTypesPage({ searchParams }: PageProps) {
     defaultFrameCategory(categories);
   const query = (params.q ?? "").trim().toUpperCase().slice(0, 10);
   const site = getSite();
-  const money = (value: number | null) =>
-    value === null ? "—" : formatPrice(value, site.currencySymbol);
+  const amount = (value: number | null) => (value === null ? "—" : formatNumber(value, value % 1 ? 2 : 0));
   const describe = (values: FrameTypeValues) =>
-    [
-      `себест. ${money(values.costPrice)}`,
-      `цена ${money(values.price)}`,
-      `опт ${money(values.wholesalePrice)}`,
-      `вес ${values.weight === null ? "—" : `${values.weight} кг`}`,
-    ].join(" · ");
+    `С: ${amount(values.costPrice)}, Р: ${amount(values.price)}, О: ${amount(values.wholesalePrice)}`;
 
   const summaries = categoryId ? listFrameTypeSummaries(categoryId) : [];
   const rows: FrameTypeListRow[] = summaries.map((summary) => ({
@@ -65,13 +59,19 @@ export default async function FrameTypesPage({ searchParams }: PageProps) {
             <span className="tnum text-base font-medium text-brand-400">{summaries.length}</span>
           </h1>
         </div>
-        <ProductsViewSwitch view={view} scope="frame-types" />
-        {categoryId && (
-          <Link href={`/admin/frame-types/new/${categoryQuery}`} className="btn-primary py-2 text-sm">
-            <PlusIcon className="h-4 w-4" />
-            Новый тип
-          </Link>
-        )}
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
+          <ProductsViewSwitch view={view} scope="frame-types" />
+          {categoryId && (
+            <Link
+              href={`/admin/frame-types/new/${categoryQuery}`}
+              aria-label="Новый тип"
+              className="btn-primary shrink-0 px-3 py-2 text-sm whitespace-nowrap sm:px-5"
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span className="max-sm:hidden">Новый тип</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {!categoryId ? (

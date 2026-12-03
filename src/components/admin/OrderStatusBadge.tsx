@@ -1,3 +1,4 @@
+import { OrderStatusIcon } from "@/components/admin/OrderStatusIcon";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-types";
 
 /**
@@ -19,7 +20,8 @@ const TONES: Record<OrderStatus, string> = {
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const meta = ORDER_STATUSES.find((entry) => entry.id === status);
   return (
-    <span className={`badge shrink-0 ${TONES[status]}`}>
+    <span className={`badge shrink-0 gap-1 ${TONES[status]}`}>
+      <OrderStatusIcon status={status} />
       {meta?.name ?? status}
     </span>
   );
