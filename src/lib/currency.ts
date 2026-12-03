@@ -54,15 +54,28 @@ function relinkOption<T extends LinkedOption>(value: T, rates: CurrencyRates): T
   return next;
 }
 
-function isDoubleOf(pair: MoneySource | undefined, single: MoneySource | undefined): boolean {
-  return Boolean(pair && single && pair.currency === single.currency && Math.abs(pair.amount - single.amount * 2) < 0.005);
+function isSumOf(pair: MoneySource | undefined, right: MoneySource | undefined, left: MoneySource | undefined): boolean {
+  return Boolean(
+    pair &&
+      right &&
+      left &&
+      pair.currency === right.currency &&
+      pair.currency === left.currency &&
+      Math.abs(pair.amount - right.amount - left.amount) < 0.005,
+  );
 }
 
-function pairFromSingle<T extends LinkedOption>(pair: T, single: LinkedOption): T {
+function pairFromSides<T extends LinkedOption>(pair: T, right: LinkedOption, left: LinkedOption): T {
   const next = { ...pair };
-  if (single.price !== undefined && isDoubleOf(pair.priceSource, single.priceSource)) next.price = single.price * 2;
-  if (single.wholesalePrice !== undefined && isDoubleOf(pair.wholesaleSource, single.wholesaleSource)) {
-    next.wholesalePrice = single.wholesalePrice * 2;
+  if (right.price !== undefined && left.price !== undefined && isSumOf(pair.priceSource, right.priceSource, left.priceSource)) {
+    next.price = right.price + left.price;
+  }
+  if (
+    right.wholesalePrice !== undefined &&
+    left.wholesalePrice !== undefined &&
+    isSumOf(pair.wholesaleSource, right.wholesaleSource, left.wholesaleSource)
+  ) {
+    next.wholesalePrice = right.wholesalePrice + left.wholesalePrice;
   }
   return next;
 }
@@ -70,12 +83,12 @@ function pairFromSingle<T extends LinkedOption>(pair: T, single: LinkedOption): 
 function relinkGroup<G extends LinkedGroup>(group: G, rates: CurrencyRates): G {
   const values = group.values.map((value) => relinkOption(value, rates));
   const sides = group.id !== undefined && group.name !== undefined && isSidesGroup({ id: group.id, name: group.name });
-  const single = sides ? values.find((value) => !isPairValue({ id: value.id ?? "", label: value.label ?? "" })) : undefined;
+  const isPair = (value: LinkedOption) => isPairValue({ id: value.id ?? "", label: value.label ?? "" });
+  const singles = sides ? values.filter((value) => !isPair(value)) : [];
+  const [right, left] = singles.length === 2 ? singles : [singles[0], singles[0]];
   return {
     ...group,
-    values: single
-      ? values.map((value) => (isPairValue({ id: value.id ?? "", label: value.label ?? "" }) ? pairFromSingle(value, single) : value))
-      : values,
+    values: right && left ? values.map((value) => (isPair(value) ? pairFromSides(value, right, left) : value)) : values,
   };
 }
 

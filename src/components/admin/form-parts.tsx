@@ -105,7 +105,8 @@ export function NumberInput({
     if (shown !== (value ?? null)) setText(asText(value));
   }
 
-  const handle = (next: string) => {
+  const handle = (typed: string) => {
+    const next = integer ? typed.replace(/\D/g, "") : typed.replace(/[^\d.,\s-]/g, "");
     setText(next);
     const trimmed = next.trim().replace(",", ".");
     if (trimmed === "") {

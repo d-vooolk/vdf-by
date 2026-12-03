@@ -6,7 +6,6 @@ import {
   allSelections,
   resolveVariant,
   variantStockQty,
-  type ResolvedVariant,
   type Selection,
 } from "./variant";
 import { wholesaleFor } from "./wholesale";
@@ -23,7 +22,9 @@ export interface OrderVariantOption {
   title: string;
   options: string;
   sku: string | null;
-  price: number;
+  retailPrice: number;
+  wholesalePrice: number | null;
+  wholesaleDefault: boolean;
   inStock: boolean;
   stock: number | null;
 }
@@ -36,18 +37,12 @@ function parseKey(key: string): { productId: string; selection: Selection } {
   };
 }
 
-function buyerPrice(
-  product: Product,
-  selection: Selection,
-  variant: ResolvedVariant,
-  buyer: OrderBuyer,
-): number {
-  const special = buyer.staff
-    ? wholesaleFor(product, selection)
-    : buyer.wholesale
-      ? wholesaleFor(product, selection, buyer.wholesaleTier)
-      : null;
-  return special ?? variant.price;
+export function buysWholesale(buyer: OrderBuyer): boolean {
+  return buyer.staff || buyer.wholesale;
+}
+
+function buyerWholesalePrice(product: Product, selection: Selection, buyer: OrderBuyer): number | null {
+  return wholesaleFor(product, selection, buyer.staff ? "base" : buyer.wholesaleTier);
 }
 
 function toOption(product: Product, selection: Selection, buyer: OrderBuyer): OrderVariantOption {
@@ -57,29 +52,37 @@ function toOption(product: Product, selection: Selection, buyer: OrderBuyer): Or
     title: product.title,
     options: variant.label,
     sku: variant.sku,
-    price: buyerPrice(product, selection, variant, buyer),
+    retailPrice: variant.price,
+    wholesalePrice: buyerWholesalePrice(product, selection, buyer),
+    wholesaleDefault: buysWholesale(buyer),
     inStock: variant.inStock,
     stock: variantStockQty(product, variant) ?? null,
   };
+}
+
+function optionPrice(option: OrderVariantOption, wholesale: boolean): number {
+  return wholesale && option.wholesalePrice !== null ? option.wholesalePrice : option.retailPrice;
 }
 
 export function orderLineFromCatalog(
   key: string,
   qty: number,
   buyer: OrderBuyer,
+  wholesale = buysWholesale(buyer),
 ): OrderItem | null {
   const { productId, selection } = parseKey(key);
   const product = getProductById(productId);
   if (!product) return null;
   const option = toOption(product, selection, buyer);
+  const price = optionPrice(option, wholesale);
   return {
     key,
     title: option.title,
     options: option.options,
     sku: option.sku,
     qty,
-    price: option.price,
-    sum: Math.round(option.price * qty * 100) / 100,
+    price,
+    sum: Math.round(price * qty * 100) / 100,
     url: `/product/${product.slug}/`,
   };
 }

@@ -9,7 +9,7 @@ import { FrameTypeStorageField } from "@/components/admin/FrameTypeStorageField"
 import { FrameTypeStockField } from "@/components/admin/FrameTypeStockField";
 import { startNavigationOverlay } from "@/components/admin/NavigationOverlay";
 import { PrintLabelButton } from "@/components/admin/PrintLabelButton";
-import { CopyIcon, SpinnerIcon } from "@/components/icons";
+import { SpinnerIcon } from "@/components/icons";
 import type { ProductsView } from "@/lib/admin-prefs";
 import type { FrameTypeValues } from "@/lib/frame-types";
 
@@ -347,18 +347,9 @@ const FrameTypeRow = memo(function FrameTypeRow({
         initial={row.stockQty}
         className="order-first sm:order-last"
       />
-      <Link
-        href={`/admin/frame-types/new/${categoryQuery}&from=${encodeURIComponent(row.type)}`}
-        prefetch={false}
-        title="Копировать тип"
-        aria-label={`Копировать тип ${row.type}`}
-        className="btn-ghost ml-auto p-2 text-brand-500 hover:text-brand-900 sm:ml-0"
-      >
-        <CopyIcon className="h-4 w-4" />
-      </Link>
       <PrintLabelButton
         target={{ categoryId, type: row.type }}
-        className="p-2 text-brand-500 hover:text-brand-900"
+        className="ml-auto p-2 text-brand-500 hover:text-brand-900 sm:ml-0"
       />
       <PrintLabelButton
         target={{ categoryId, type: row.type }}

@@ -5,7 +5,7 @@ import { deepTrim } from "./text";
 import { parseOrThrow, productSchema, type Product } from "./schema";
 import type { MoneySource } from "./currency";
 import { setGroupStock, stockGroupOf } from "./shared-stock";
-import { normalizeSideWeight, sideValues } from "./side-options";
+import { normalizeSideWeight, sideValues, withSidePrices } from "./side-options";
 import {
   applyOptionStock,
   countedOptionGroupIndex,
@@ -13,6 +13,7 @@ import {
   stockedByQty,
   stockPositions,
   type SideStock,
+  type StockPositions,
 } from "./variant";
 import { SaveResult, describe } from "./store";
 
@@ -31,9 +32,10 @@ export function saveProduct(input: unknown, previousId?: string): SaveResult {
   }
   const product = applyOptionStock({
     ...parsed.data,
-    optionGroups: parsed.data.optionGroups.map((group) =>
-      normalizeSideWeight(group, parsed.data.weight),
-    ),
+    optionGroups: parsed.data.optionGroups.map((group, index) => {
+      const weighted = normalizeSideWeight(group, parsed.data.weight);
+      return index === 0 ? withSidePrices(weighted, parsed.data) : weighted;
+    }),
     inStock: stockedByQty(parsed.data.stockQty),
   });
   const db = getDb();
@@ -531,29 +533,40 @@ export interface CategoryStock {
   inStock: number;
 }
 
-export function stockByCategory(): CategoryStock[] {
+export function stockByCategory(replaced: Map<string, StockPositions> = new Map()): CategoryStock[] {
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT COALESCE(c.parent_id, c.id) AS root, p.in_stock AS inStock, p.data AS data
+      `SELECT COALESCE(c.parent_id, c.id) AS root, p.category_id AS categoryId, p.in_stock AS inStock, p.data AS data
          FROM products p JOIN categories c ON c.id = p.category_id`,
     )
-    .all() as Array<{ root: string; inStock: number; data: string }>;
+    .all() as Array<{ root: string; categoryId: string; inStock: number; data: string }>;
   const names = new Map(
     (db.prepare("SELECT id, name FROM categories WHERE parent_id IS NULL").all() as Array<{ id: string; name: string }>).map(
       (row) => [row.id, row.name],
     ),
   );
   const totals = new Map<string, CategoryStock>();
-  for (const row of rows) {
-    const positions = stockPositions({
-      optionGroups: (JSON.parse(row.data) as Partial<Product>).optionGroups ?? [],
-      inStock: row.inStock === 1,
-    });
-    const entry = totals.get(row.root) ?? { id: row.root, name: names.get(row.root) ?? row.root, total: 0, inStock: 0 };
+  const add = (root: string, positions: StockPositions) => {
+    const entry = totals.get(root) ?? { id: root, name: names.get(root) ?? root, total: 0, inStock: 0 };
     entry.total += positions.total;
     entry.inStock += positions.inStock;
-    totals.set(row.root, entry);
+    totals.set(root, entry);
+  };
+  for (const row of rows) {
+    if (replaced.has(row.categoryId)) continue;
+    add(
+      row.root,
+      stockPositions({
+        optionGroups: (JSON.parse(row.data) as Partial<Product>).optionGroups ?? [],
+        inStock: row.inStock === 1,
+      }),
+    );
+  }
+  const rootOf = db.prepare("SELECT COALESCE(parent_id, id) AS root FROM categories WHERE id = ?");
+  for (const [categoryId, positions] of replaced) {
+    const category = rootOf.get(categoryId) as { root: string } | undefined;
+    if (category) add(category.root, positions);
   }
   return [...totals.values()].sort((a, b) => b.total - a.total);
 }

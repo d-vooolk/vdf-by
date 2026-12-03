@@ -269,11 +269,11 @@ export function ProductRow({
                     </span>
                     <input
                       type="text"
-                      inputMode="decimal"
+                      inputMode="numeric"
                       value={sideTextOf(side)}
                       placeholder="0"
                       onChange={(event) =>
-                        setSideTexts((current) => ({ ...current, [side]: event.target.value }))
+                        setSideTexts((current) => ({ ...current, [side]: event.target.value.replace(/\D/g, "") }))
                       }
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
@@ -311,14 +311,14 @@ export function ProductRow({
                 <span className="relative block">
                   <input
                     type="text"
-                    inputMode={field === "storageCode" ? "text" : "decimal"}
+                    inputMode={field === "storageCode" ? "text" : field === "stockQty" ? "numeric" : "decimal"}
                     value={text}
                     placeholder="—"
                     disabled={disabled}
                     onChange={(event) =>
                       setTexts((current) => ({
                         ...current,
-                        [field]: event.target.value,
+                        [field]: field === "stockQty" ? event.target.value.replace(/\D/g, "") : event.target.value,
                       }))
                     }
                     onKeyDown={(event) => {

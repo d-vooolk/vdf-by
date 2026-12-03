@@ -18,7 +18,7 @@ import {
 import { setGroupStock } from "./shared-stock";
 import { buildProductSku, productSkuBase } from "./sku";
 import { nextSku } from "./product-store";
-import { stockedByQty } from "./variant";
+import { stockedByQty, type StockPositions } from "./variant";
 
 export interface FrameTypeValues {
   costPrice: number | null;
@@ -411,6 +411,21 @@ export function listFrameTypeSummaries(categoryId: string): FrameTypeSummary[] {
     });
 }
 
+
+export function frameTypeStockByCategory(): Map<string, StockPositions> {
+  return new Map(
+    frameCategories().map((category) => {
+      const summaries = listFrameTypeSummaries(category.id);
+      return [
+        category.id,
+        {
+          total: summaries.length,
+          inStock: summaries.filter((summary) => stockedByQty(summary.stockQty)).length,
+        },
+      ];
+    }),
+  );
+}
 
 export function getFrameType(categoryId: string, type: string): FrameTypeGroup | null {
   if (!isFrameCategory(categoryId)) return null;

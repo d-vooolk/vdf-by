@@ -130,6 +130,87 @@ export function withSideWeight(
   };
 }
 
+export interface SidePriceBase {
+  price: number;
+  wholesalePrice?: number | null;
+}
+
+function summed(right: number | undefined, left: number | undefined): number | undefined {
+  return right !== undefined && left !== undefined ? round(right + left) : undefined;
+}
+
+function summedSource(
+  right: MoneySource | null | undefined,
+  left: MoneySource | null | undefined,
+): MoneySource | undefined {
+  return right && left && right.currency === left.currency
+    ? { ...right, amount: round(right.amount + left.amount) }
+    : undefined;
+}
+
+export function withSidePrices(group: OptionGroup, base: SidePriceBase): OptionGroup {
+  const sides = sideValues(group);
+  if (!sides) return group;
+  const priceOf = (value: OptionValue) => value.price ?? (base.price > 0 ? base.price : undefined);
+  const wholesaleOf = (value: OptionValue) => {
+    if (value.wholesalePrice !== undefined) return value.wholesalePrice;
+    if (!base.wholesalePrice || base.wholesalePrice <= 0) return undefined;
+    const price = priceOf(value);
+    const difference = base.price > 0 && price !== undefined ? price - base.price : 0;
+    return Math.max(0, round(base.wholesalePrice + difference));
+  };
+  const { right, left } = sides;
+  const pair = withoutEmpty({
+    ...sides.pair,
+    price: summed(priceOf(right), priceOf(left)),
+    oldPrice: summed(right.oldPrice, left.oldPrice),
+    wholesalePrice: summed(wholesaleOf(right), wholesaleOf(left)),
+    priceSource: summedSource(right.priceSource, left.priceSource),
+    wholesaleSource: summedSource(right.wholesaleSource, left.wholesaleSource),
+  });
+  return { ...group, values: group.values.map((value) => (value === sides.pair ? pair : value)) };
+}
+
+export interface SideFollowBase {
+  price: number;
+  priceSource?: MoneySource | null;
+  wholesalePrice?: number | null;
+  wholesaleSource?: MoneySource | null;
+}
+
+function followsBase(value: number | undefined, base: number | null | undefined): boolean {
+  return value === undefined || (base !== null && base !== undefined && base > 0 && Math.abs(value - base) < 0.005);
+}
+
+export function withSidesFollowingBase(
+  group: OptionGroup,
+  before: SideFollowBase,
+  after: SideFollowBase,
+): OptionGroup {
+  const sides = sideValues(group);
+  if (!sides) return group;
+  const singles = [sides.right, sides.left];
+  return withSidePrices(
+    {
+      ...group,
+      values: group.values.map((value) => {
+        if (!singles.includes(value)) return value;
+        const next = { ...value };
+        if (followsBase(value.price, before.price) && after.price !== before.price) {
+          next.price = after.price > 0 ? after.price : undefined;
+          next.priceSource = after.priceSource ?? undefined;
+        }
+        if (followsBase(value.wholesalePrice, before.wholesalePrice) && after.wholesalePrice !== before.wholesalePrice) {
+          next.wholesalePrice = after.wholesalePrice && after.wholesalePrice > 0 ? after.wholesalePrice : undefined;
+          next.wholesaleSource = after.wholesaleSource ?? undefined;
+        }
+        return withoutEmpty(next);
+      }),
+    },
+    after,
+  );
+}
+
 export function normalizeSideWeight(group: OptionGroup, baseWeight: number | null | undefined): OptionGroup {
   const sides = sideValues(group);
   if (!sides) return group;

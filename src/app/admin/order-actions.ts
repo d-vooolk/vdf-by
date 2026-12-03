@@ -119,7 +119,11 @@ export async function updateOrderItemsAction(
   if (!Array.isArray(lines)) return fail(["Пустой состав заказа"]);
   const result = updateOrderItems(
     Number(id),
-    lines.slice(0, 100).map((line) => ({ key: String(line?.key ?? ""), qty: Number(line?.qty) })),
+    lines.slice(0, 100).map((line) => ({
+      key: String(line?.key ?? ""),
+      qty: Number(line?.qty),
+      wholesale: typeof line?.wholesale === "boolean" ? line.wholesale : undefined,
+    })),
   );
   if (!result.ok) return fail(result.problems);
   if (result.changed.length) {

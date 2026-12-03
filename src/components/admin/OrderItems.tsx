@@ -33,6 +33,9 @@ interface DraftLine {
   url: string;
   stock: number | null;
   added: boolean;
+  retailPrice?: number;
+  wholesalePrice?: number | null;
+  wholesale?: boolean;
 }
 
 const SEARCH_DELAY_MS = 300;
@@ -96,6 +99,19 @@ export function OrderItems({
       lines.map((line) => (line.key === key ? { ...line, qty: Math.max(1, Math.min(999, qty)) } : line)),
     );
 
+  const setWholesale = (key: string, wholesale: boolean) =>
+    setDraft((lines) =>
+      lines.map((line) =>
+        line.key === key && line.retailPrice !== undefined
+          ? {
+              ...line,
+              wholesale,
+              price: wholesale && line.wholesalePrice != null ? line.wholesalePrice : line.retailPrice,
+            }
+          : line,
+      ),
+    );
+
   const removeLine = (key: string) => setDraft((lines) => lines.filter((line) => line.key !== key));
 
   const addOption = (option: OrderVariantOption) => {
@@ -109,11 +125,14 @@ export function OrderItems({
               title: option.title,
               options: option.options,
               sku: option.sku,
-              price: option.price,
+              price: defaultPrice(option),
               qty: 1,
               url: "",
               stock: option.stock,
               added: true,
+              retailPrice: option.retailPrice,
+              wholesalePrice: option.wholesalePrice,
+              wholesale: option.wholesaleDefault && option.wholesalePrice !== null,
             },
           ],
     );
@@ -126,7 +145,7 @@ export function OrderItems({
     startTransition(async () => {
       const result = await updateOrderItemsAction(
         orderId,
-        draft.map((line) => ({ key: line.key, qty: line.qty })),
+        draft.map((line) => ({ key: line.key, qty: line.qty, wholesale: line.added ? line.wholesale : undefined })),
       );
       if (!result.ok) {
         setProblems(result.problems);
@@ -204,7 +223,7 @@ export function OrderItems({
         <p className="mt-0.5 text-xs text-brand-400">
           {stockTaken
             ? "Заказ выполнен: при сохранении склад пересчитается — лишнее вернётся, добавленное спишется."
-            : "Цена у прежних позиций сохраняется, у добавленных берётся текущая из каталога."}
+            : "Цена у прежних позиций сохраняется, у добавленных берётся текущая из каталога: розница или опт — переключается у позиции, по умолчанию как у клиента."}
         </p>
       </div>
 
@@ -230,6 +249,15 @@ export function OrderItems({
               </p>
             </div>
 
+            {line.added && (
+              <PriceModeSwitch
+                wholesale={line.wholesale === true}
+                wholesaleAvailable={line.wholesalePrice != null}
+                onChange={(wholesale) => setWholesale(line.key, wholesale)}
+                title={line.title}
+              />
+            )}
+
             <div className="flex items-center rounded-xl border border-brand-200">
               <button
                 type="button"
@@ -241,12 +269,12 @@ export function OrderItems({
                 <MinusIcon className="h-3.5 w-3.5" />
               </button>
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={1}
-                max={999}
+                pattern="[0-9]*"
+                maxLength={3}
                 value={line.qty}
-                onChange={(event) => setQty(line.key, Number(event.target.value) || 1)}
+                onChange={(event) => setQty(line.key, Number(event.target.value.replace(/\D/g, "")) || 1)}
                 className="tnum w-12 border-0 bg-transparent p-0 text-center text-sm font-semibold focus:ring-0"
                 aria-label={`Количество: ${line.title}`}
               />
@@ -325,7 +353,7 @@ export function OrderItems({
                   </span>
                   <span className="shrink-0 text-right text-xs">
                     <span className="tnum block font-semibold text-brand-900">
-                      {price(option.price)}
+                      {price(defaultPrice(option))}
                     </span>
                     <span className={option.inStock ? "text-green-700" : "text-brand-400"}>
                       {option.stock !== null
@@ -382,6 +410,54 @@ export function OrderItems({
         </button>
       </div>
     </section>
+  );
+}
+
+function defaultPrice(option: OrderVariantOption): number {
+  return option.wholesaleDefault && option.wholesalePrice !== null ? option.wholesalePrice : option.retailPrice;
+}
+
+function PriceModeSwitch({
+  wholesale,
+  wholesaleAvailable,
+  onChange,
+  title,
+}: {
+  wholesale: boolean;
+  wholesaleAvailable: boolean;
+  onChange: (wholesale: boolean) => void;
+  title: string;
+}) {
+  const modes = [
+    { wholesale: false, label: "Розница" },
+    { wholesale: true, label: "Опт" },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label={`Цена: ${title}`}
+      className="flex rounded-xl border border-brand-200 p-0.5 text-xs"
+    >
+      {modes.map((mode) => {
+        const active = mode.wholesale === wholesale;
+        const unavailable = mode.wholesale && !wholesaleAvailable;
+        return (
+          <button
+            key={mode.label}
+            type="button"
+            onClick={() => onChange(mode.wholesale)}
+            disabled={unavailable}
+            aria-pressed={active}
+            title={unavailable ? "У товара нет оптовой цены" : undefined}
+            className={`rounded-lg px-2.5 py-1 font-medium ${
+              active ? "bg-brand-900 text-white" : "text-brand-500 hover:text-brand-900"
+            } disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            {mode.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

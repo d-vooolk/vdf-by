@@ -315,6 +315,7 @@ function orderedQuantities(items: OrderItem[]): StockMove[] {
 export interface OrderLineInput {
   key: string;
   qty: number;
+  wholesale?: boolean;
 }
 
 export type OrderEditResult =
@@ -350,9 +351,12 @@ export function updateOrderItems(id: number, lines: OrderLineInput[]): OrderEdit
       wholesaleTier: toWholesaleTier(row.wholesale_tier),
     };
     const wanted = new Map<string, number>();
+    const wholesaleChoice = new Map<string, boolean>();
     for (const line of lines) {
       const qty = Math.floor(Number(line.qty) || 0);
-      if (line.key && qty > 0) wanted.set(line.key, Math.min(999, (wanted.get(line.key) ?? 0) + qty));
+      if (!line.key || qty <= 0) continue;
+      wanted.set(line.key, Math.min(999, (wanted.get(line.key) ?? 0) + qty));
+      if (typeof line.wholesale === "boolean") wholesaleChoice.set(line.key, line.wholesale);
     }
 
     const problems: string[] = [];
@@ -361,7 +365,7 @@ export function updateOrderItems(id: number, lines: OrderLineInput[]): OrderEdit
       const existing = current.get(key);
       const item = existing
         ? { ...existing, qty, sum: Math.round(existing.price * qty * 100) / 100 }
-        : orderLineFromCatalog(key, qty, buyer);
+        : orderLineFromCatalog(key, qty, buyer, wholesaleChoice.get(key));
       if (item) items.push(item);
       else problems.push(`Товара ${key} больше нет в каталоге`);
     }

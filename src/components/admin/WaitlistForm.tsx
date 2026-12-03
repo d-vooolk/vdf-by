@@ -179,10 +179,12 @@ export function WaitlistForm({ companies }: { companies: WaitlistCompany[] }) {
         <label className="block">
           <span className="label">Количество</span>
           <input
-            type="number"
-            min={1}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
             value={form.qty}
-            onChange={(event) => setForm({ ...form, qty: Number(event.target.value) || 1 })}
+            onChange={(event) => setForm({ ...form, qty: Number(event.target.value.replace(/\D/g, "")) || 1 })}
             className="field tnum"
           />
         </label>

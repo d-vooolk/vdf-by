@@ -28,7 +28,7 @@ import { CopyIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import type { ProductCar } from "@/lib/car-types";
 import { formatPrice, pluralize } from "@/lib/format";
 import type { Product } from "@/lib/schema";
-import { isSidesGroup } from "@/lib/side-options";
+import { isSidesGroup, withSidesFollowingBase } from "@/lib/side-options";
 import { carForTitle } from "@/lib/car-body";
 import { buildProductSku, productSkuBase } from "@/lib/sku";
 import { DESCRIPTION_LIMIT, productSnippet, TITLE_LIMIT } from "@/lib/snippet";
@@ -133,6 +133,17 @@ export function ProductForm({
 
   const patch = (changes: Partial<Product>) => {
     setDraft((current) => ({ ...current, ...changes }));
+    setSaved(false);
+  };
+
+  const patchPrices = (changes: Partial<Product>) => {
+    setDraft((current) => {
+      const next = { ...current, ...changes };
+      const [first, ...rest] = current.optionGroups;
+      return first
+        ? { ...next, optionGroups: [withSidesFollowingBase(first, current, next), ...rest] }
+        : next;
+    });
     setSaved(false);
   };
 
@@ -445,7 +456,7 @@ export function ProductForm({
               rounding="ruble"
               currencySymbol={currencySymbol}
               onChange={(price, priceSource) =>
-                patch({ price: price ?? 0, priceSource: priceSource ?? undefined })
+                patchPrices({ price: price ?? 0, priceSource: priceSource ?? undefined })
               }
             />
           )}
@@ -474,7 +485,7 @@ export function ProductForm({
               currencySymbol={currencySymbol}
               placeholder="нет"
               onChange={(wholesalePrice, wholesaleSource) =>
-                patch({ wholesalePrice, wholesaleSource: wholesaleSource ?? undefined })
+                patchPrices({ wholesalePrice, wholesaleSource: wholesaleSource ?? undefined })
               }
             />
           )}

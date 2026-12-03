@@ -12,6 +12,7 @@ import {
   refreshSides,
   sideValues,
   sidesGroup,
+  withSidePrices,
   withSideWeight,
   type SideBase,
 } from "@/lib/side-options";
@@ -67,9 +68,14 @@ export function OptionGroupsEditor({
   sideBase,
 }: OptionGroupsEditorProps) {
   const hasSides = value.some(isSidesGroup);
+  const priceBase = { price: basePrice, wholesalePrice: baseWholesale };
+  const withPrices = (group: OptionGroup, index: number) =>
+    index === 0 ? withSidePrices(group, priceBase) : group;
   const updateGroup = (index: number, patch: Partial<OptionGroup>) =>
     onChange(
-      value.map((group, i) => (i === index ? withPairStock({ ...group, ...patch }) : group)),
+      value.map((group, i) =>
+        i === index ? withPrices(withPairStock({ ...group, ...patch }), i) : group,
+      ),
     );
 
   const setCounted = (index: number, counted: boolean) =>
@@ -103,7 +109,8 @@ export function OptionGroupsEditor({
         </p>
       )}
 
-      {value.map((group, groupIndex) => {
+      {value.map((storedGroup, groupIndex) => {
+        const group = withPrices(storedGroup, groupIndex);
         const counted = isCounted(group);
         const sides = sideValues(group);
         return (
@@ -186,7 +193,7 @@ export function OptionGroupsEditor({
 
           {isSidesGroup(group) && (
             <div className="flex flex-wrap items-center gap-2 border-b border-brand-100 px-3 py-2 text-xs text-brand-500">
-              <span>Цены, опт, вес и артикулы (-R, -L, -P) — из полей товара: у одного стекла как есть, у пары ×2.</span>
+              <span>Цены, опт, вес и артикулы (-R, -L, -P) — из полей товара: у одного стекла как есть, у пары — сумма правого и левого.</span>
               <button
                 type="button"
                 onClick={() => updateGroup(groupIndex, refreshSides(group, sideBase))}
@@ -226,6 +233,7 @@ export function OptionGroupsEditor({
             isFirstGroup={groupIndex === 0}
             counted={counted}
             derivedPairId={counted ? sides?.pair.id : undefined}
+            pricedPairId={groupIndex === 0 ? sides?.pair.id : undefined}
           />
         </div>
         );
@@ -251,7 +259,10 @@ export function OptionGroupsEditor({
         <button
           type="button"
           onClick={() =>
-            onChange([withCountedStock(sidesGroup(sideBase)), ...value.map(withoutStockQty)])
+            onChange([
+              withPrices(withCountedStock(sidesGroup(sideBase)), 0),
+              ...value.map(withoutStockQty),
+            ])
           }
           className="btn-secondary ml-2 py-2 text-sm"
         >
@@ -278,6 +289,7 @@ interface ValuesEditorProps {
   isFirstGroup: boolean;
   counted: boolean;
   derivedPairId?: string;
+  pricedPairId?: string;
   onSideWeight?: (weight: number | undefined) => void;
   sideIds?: { pair: string; single: string[] };
 }
@@ -304,6 +316,7 @@ function ValuesEditor({
   isFirstGroup,
   counted,
   derivedPairId,
+  pricedPairId,
   onSideWeight,
   sideIds,
 }: ValuesEditorProps) {
@@ -329,6 +342,7 @@ function ValuesEditor({
         const open = expanded === index;
         const price =
           item.price ?? (isFirstGroup ? basePrice : undefined);
+        const pricedPair = item.id === pricedPairId;
 
         return (
           <div key={index}>
@@ -365,16 +379,20 @@ function ValuesEditor({
                 className="field w-28 py-1.5 text-sm"
               />
 
-              <label className="flex items-center gap-1.5">
+              <label
+                className="flex items-center gap-1.5"
+                title={pricedPair ? "Цена пары — правое + левое, считается сама" : undefined}
+              >
                 <span className="text-xs text-brand-400">
                   {isFirstGroup ? "цена" : "надбавка"}
                 </span>
                 {isFirstGroup ? (
                   <NumberInput
+                    disabled={pricedPair}
                     value={item.price ?? null}
                     onChange={(price) => update(index, { price: price ?? undefined })}
-                    placeholder={String(basePrice)}
-                    className="field tnum w-24 py-1.5 text-sm"
+                    placeholder={pricedPair ? "—" : String(basePrice)}
+                    className="field tnum w-24 py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400"
                   />
                 ) : (
                   <NumberInput
@@ -393,13 +411,16 @@ function ValuesEditor({
                 <label
                   className="flex items-center gap-1.5"
                   title={
-                    item.wholesaleSource
+                    pricedPair
+                      ? "Опт пары — опт правого + опт левого, считается сам"
+                      : item.wholesaleSource
                       ? `Оптовая цена по курсу из ${item.wholesaleSource.amount} ${FOREIGN_CURRENCIES[item.wholesaleSource.currency]}`
                       : "Оптовая цена варианта. Пусто — опт товара с той же разницей, что в рознице"
                   }
                 >
                   <span className="text-xs text-brand-400">опт</span>
                   <NumberInput
+                    disabled={pricedPair}
                     value={item.wholesalePrice ?? null}
                     onChange={(wholesalePrice) =>
                       update(index, {
@@ -407,8 +428,8 @@ function ValuesEditor({
                         wholesaleSource: undefined,
                       })
                     }
-                    placeholder={derivedWholesale(baseWholesale, basePrice, item.price)}
-                    className="field tnum w-24 py-1.5 text-sm"
+                    placeholder={pricedPair ? "нет" : derivedWholesale(baseWholesale, basePrice, item.price)}
+                    className="field tnum w-24 py-1.5 text-sm disabled:bg-brand-50 disabled:text-brand-400"
                   />
                   <span className="text-xs text-brand-300">{currencySymbol}</span>
                 </label>
@@ -555,11 +576,12 @@ function ValuesEditor({
                       Старая цена, {currencySymbol}
                     </span>
                     <NumberInput
+                      disabled={pricedPair}
                       value={item.oldPrice ?? null}
                       onChange={(oldPrice) =>
                         update(index, { oldPrice: oldPrice ?? undefined })
                       }
-                      className="field tnum py-2 text-sm"
+                      className="field tnum py-2 text-sm disabled:bg-brand-50 disabled:text-brand-400"
                     />
                   </label>
                 </div>

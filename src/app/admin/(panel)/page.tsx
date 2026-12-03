@@ -13,6 +13,7 @@ import { formatPrice, plural } from "@/lib/format";
 import { isLiteMode } from "@/lib/lite-mode";
 import { orderStats, orderTimeline } from "@/lib/orders";
 import { listCategoriesBrief } from "@/lib/category-store";
+import { frameTypeStockByCategory } from "@/lib/frame-types";
 import { countOutOfStock, listProducts, stockByCategory } from "@/lib/product-store";
 
 const SOURCE_DAYS = 30;
@@ -34,7 +35,7 @@ export default function DashboardPage() {
   const sources = orderSources(SOURCE_DAYS);
   const [ordersNow, ordersBefore] = [weekCounts.at(-1) ?? 0, weekCounts.at(-2) ?? 0];
   const [salesNow, salesBefore] = [weekTotals.at(-1) ?? 0, weekTotals.at(-2) ?? 0];
-  const stock = stockByCategory();
+  const stock = stockByCategory(frameTypeStockByCategory());
   const positions = stock.reduce((sum, row) => sum + row.total, 0);
   const missingPositions = positions - stock.reduce((sum, row) => sum + row.inStock, 0);
   const missingShare = positions ? Math.round((missingPositions / positions) * 100) : 0;
@@ -85,7 +86,7 @@ export default function DashboardPage() {
           icon={<PackageIcon />}
           label="Позиций в каталоге"
           value={formatNumber(positions)}
-          hint={`${formatNumber(products.total)} товаров в ${categories.length} раздел(ах); стороны считаются отдельно`}
+          hint={`${formatNumber(products.total)} товаров в ${categories.length} раздел(ах); стороны считаются отдельно, рамки — по типам`}
           href="/admin/products/"
         />
         <NeonTile
@@ -135,7 +136,7 @@ export default function DashboardPage() {
           </p>
         </Panel>
 
-        <Panel title="Наличие по разделам" note="Сколько позиций каждого раздела можно заказать. Опции с остатком считаются отдельно: правое и левое стекло — две позиции">
+        <Panel title="Наличие по разделам" note="Сколько позиций каждого раздела можно заказать. Опции с остатком считаются отдельно: правое и левое стекло — две позиции. Переходные рамки считаются по типам: тип заполнен, если в нём есть хотя бы одна рамка">
           <StockBars rows={stock} />
         </Panel>
       </div>
