@@ -351,7 +351,7 @@ export function ProductRow({
           disabled={(!changed && !invalidLabels.length) || pending}
           title="Сохранить"
           aria-label="Сохранить изменения строки"
-          className="btn-primary shrink-0 px-2 py-1.5 disabled:opacity-30"
+          className="btn-primary h-[2.125rem] shrink-0 px-2 py-0 disabled:opacity-30"
         >
           <CheckIcon className="h-4 w-4" />
         </button>

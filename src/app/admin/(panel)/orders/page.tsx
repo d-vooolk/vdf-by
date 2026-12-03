@@ -147,7 +147,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
             <span className="tnum w-12 shrink-0 text-xs text-brand-300">
               №{order.id}
             </span>
-            <OrderStatusBadge status={order.status} />
+            {!(staff && order.status === "new") && <OrderStatusBadge status={order.status} />}
 
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-brand-900">
@@ -165,7 +165,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
             {staff && (order.status === "done" || money.get(order.id) !== "awaiting") && (
               <MoneyStatusBadge status={money.get(order.id) ?? "awaiting"} />
             )}
-            {order.notes.length > 0 && (
+            {order.notes.length > 0 && !staff && (
               <span
                 className="badge order-status order-status-new"
                 title={order.notes.join("; ")}
@@ -214,24 +214,25 @@ export default async function OrdersPage({ searchParams }: PageProps) {
         </div>
       )}
 
-      <form method="get" className="flex flex-wrap gap-2">
-        {staff && <input type="hidden" name="kind" value="staff" />}
-        <input
-          name="q"
-          type="search"
-          defaultValue={query}
-          placeholder="Телефон, имя или адрес — по всем заказам"
-          className="field max-w-72 py-2 text-sm"
-        />
-        <button type="submit" className="btn-secondary py-2 text-sm">
-          Найти
-        </button>
-        {query && (
-          <Link href={pageLink(1, staff, "", "")} className="btn-ghost py-2 text-sm">
-            Сбросить
-          </Link>
-        )}
-      </form>
+      {!staff && (
+        <form method="get" className="flex flex-wrap gap-2">
+          <input
+            name="q"
+            type="search"
+            defaultValue={query}
+            placeholder="Телефон, имя или адрес — по всем заказам"
+            className="field max-w-72 py-2 text-sm"
+          />
+          <button type="submit" className="btn-secondary py-2 text-sm">
+            Найти
+          </button>
+          {query && (
+            <Link href={pageLink(1, staff, "", "")} className="btn-ghost py-2 text-sm">
+              Сбросить
+            </Link>
+          )}
+        </form>
+      )}
 
       {board ? (
         <OrderBoard orders={board.orders} closedTotals={board.closedTotals} staff={staff} currencySymbol={site.currencySymbol} smsReady={smsConfigured()} />

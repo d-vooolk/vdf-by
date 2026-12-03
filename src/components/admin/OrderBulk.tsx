@@ -65,13 +65,13 @@ export function OrderBulk({ ids, children }: { ids: number[]; children: React.Re
         <span className="tnum text-sm text-brand-400">
           {selected.size ? `выбрано ${pluralize(selected.size, "заказ", "заказа", "заказов")}` : "ничего не выбрано"}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value as OrderStatus)}
             disabled={pending}
             aria-label="Новый статус"
-            className="field py-1.5 text-sm"
+            className="field min-w-0 flex-1 py-1.5 text-sm sm:flex-none"
           >
             {orderStatusesFor(true).map((entry) => (
               <option key={entry.id} value={entry.id}>
@@ -83,7 +83,7 @@ export function OrderBulk({ ids, children }: { ids: number[]; children: React.Re
             type="button"
             onClick={apply}
             disabled={pending || selected.size === 0}
-            className="btn-primary py-1.5 text-sm"
+            className="btn-primary shrink-0 py-1.5 text-sm whitespace-nowrap"
           >
             {pending && <SpinnerIcon className="h-4 w-4 animate-spin" />}
             {status === "done" ? "Выполнить выбранные" : "Применить к выбранным"}
