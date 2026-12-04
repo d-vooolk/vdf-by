@@ -18,6 +18,7 @@ export function generateMetadata(): Metadata {
     description:
       "Установим купленные детали в нашем сервисе в Минске: замена стёкол фар, установка Bi-LED линз, световодов и рамок, регулировка света. Расчёт по телефону.",
     path: "/ustanovka/",
+    noIndex: true,
   });
 }
 

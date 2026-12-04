@@ -1,0 +1,82 @@
+{
+  "articles": [
+    {
+      "slug": "bi-led-moduli-chto-eto-i-kak-vybrat",
+      "seoTitle": "Би-LED модули: что это такое и какие выбрать в фары",
+      "seoDescription": "Би-LED модуль — линзованный светодиодный модуль: ближний и дальний свет в одной линзе. Чем отличаются 1,5″, 2,5″ и 3″, какие лучше и цены в Минске."
+    },
+    {
+      "slug": "kak-pravilno-sobrat-faru-butilovyy-germetik",
+      "seoTitle": "Бутиловый герметик для фар: как пользоваться и клеить",
+      "seoDescription": "Как пользоваться бутиловым герметиком для фар: прогреть, уложить жгут, собрать фару и проверить шов. Сколько сохнет, чем удалить старый бутил."
+    },
+    {
+      "slug": "chto-nuzhno-dlya-ustanovki-bi-led-linz",
+      "seoTitle": "Как установить линзы в фары своими руками: что нужно",
+      "seoDescription": "Что нужно, чтобы поставить би-LED линзы в фары самому: модули, переходные рамки, маски, жидкость для разбора и бутил. Чек-лист с ценами и порядок работ."
+    },
+    {
+      "slug": "mozhno-li-stavit-svetodiodnye-lampy-v-reflektornye-fary",
+      "seoDescription": "Можно ли ставить LED лампы в рефлекторные фары? Обычные — не стоит: пятно размывается и слепит встречных. Как отличить рефлектор от линзы и что поставить."
+    },
+    {
+      "slug": "minilinzy-h4-h7-v-reflektornye-fary",
+      "seoTitle": "Мини линзы H4 и H7 в фары: что это, цена, отличия",
+      "seoDescription": "Мини линзы H4 и H7 — светодиодные лампы с линзой, ставятся без разбора фары, от 120 р. Чем отличаются от LED-ламп и би-LED, плюсы, минусы и техосмотр."
+    },
+    {
+      "slug": "bi-led-ili-bi-ksenonovye-linzy-chto-postavit-v-fary",
+      "replaceInBody": [
+        [
+          "Все 14 модулей — в разделе [би-LED модули](/catalog/bi-led-moduli/).",
+          "Все 18 модулей с ценами и наличием — в разделе [би-LED линзы и модули в Минске](/catalog/bi-led-moduli/)."
+        ]
+      ]
+    },
+    {
+      "slug": "kitayskoe-steklo-fary-vmesto-originala-huzhe-ili-net",
+      "replaceInBody": [
+        [
+          "{{товар:steklo-dlya-fary-audi-a4-b9-2015-2020}}\n\n## Стекло для коммерческого транспорта",
+          "{{товар:steklo-dlya-fary-audi-a4-b9-2015-2020}}\n\nЕщё из массовых моделей: [стекло фары BMW X5 E70](/product/steklo-dlya-fary-bmw-x5-e70-2006-2013/), стёкла Audi A3 [8V](/product/steklo-dlya-fary-audi-a3-2016-2020/) и [8Y](/product/steklo-dlya-fary-audi-a3-2020-2022/), [стекло фары Volkswagen Tiguan 2 рестайлинг](/product/steklo-dlya-fary-volkswagen-tiguan-2020-2024/).\n\n## Стекло для коммерческого транспорта"
+        ],
+        [
+          "{{товар:steklo-dlya-fary-volvo-fh-2012-2023}}",
+          "{{товар:steklo-dlya-fary-volvo-fh-2012-2023}}\n\nДля микроавтобусов и рамных внедорожников — [стекло фары Volkswagen Transporter T5](/product/steklo-dlya-fary-volkswagen-transporter-t5-2003-2009/) и [стекло фары Toyota Land Cruiser 200](/product/steklo-dlya-fary-toyota-land-cruiser-200-2012-2015-restayling/)."
+        ]
+      ]
+    },
+    {
+      "slug": "polirovka-ili-zamena-stekla-fary",
+      "replaceInBody": [
+        [
+          "Весь ассортимент — в разделе [стёкла фар](/catalog/stekla-far/): 63 позиции под разные марки и поколения.",
+          "Весь ассортимент — в разделе [стёкла фар](/catalog/stekla-far/): 72 позиции под разные марки и поколения, среди них стёкла [BMW X5 E70](/product/steklo-dlya-fary-bmw-x5-e70-2006-2013/), [Audi A3](/product/steklo-dlya-fary-audi-a3-2016-2020/), [Volkswagen Tiguan](/product/steklo-dlya-fary-volkswagen-tiguan-2020-2024/), [Transporter T5](/product/steklo-dlya-fary-volkswagen-transporter-t5-2003-2009/) и [Land Cruiser 200](/product/steklo-dlya-fary-toyota-land-cruiser-200-2012-2015-restayling/)."
+        ]
+      ]
+    },
+    {
+      "slug": "kachestvo-novyh-stekol-far-kak-proverit",
+      "replaceInBody": [
+        [
+          "где ассортимент насчитывает 63 позиции под разные марки и поколения.",
+          "где ассортимент насчитывает 72 позиции под разные марки и поколения."
+        ]
+      ]
+    }
+  ],
+  "products": [
+    {
+      "slug": "svetodiodnaya-minilinza-sunrise-h4",
+      "set": {
+        "seoTitle": "Мини линзы H4 Sunrise — светодиодные mini Bi-LED"
+      }
+    },
+    {
+      "slug": "svetodiodnaya-minilinza-sunrise-h7",
+      "set": {
+        "seoTitle": "Мини линзы H7 Sunrise — светодиодные mini Bi-LED"
+      }
+    }
+  ]
+}
