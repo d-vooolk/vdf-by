@@ -45,8 +45,8 @@ interface RatingsProps {
 
 export function ReviewRatings({ yandex, google }: RatingsProps) {
   const sources = [
-    yandex && { name: "Яндекс Карты", summary: yandex },
     google && { name: "Google", summary: google },
+    yandex && { name: "Яндекс Карты", summary: yandex },
   ].filter((source): source is { name: string; summary: RatingSummary } => Boolean(source));
   if (!sources.length) return null;
   return (
