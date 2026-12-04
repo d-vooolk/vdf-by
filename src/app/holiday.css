@@ -1,0 +1,119 @@
+.holiday-candy {
+  height: 5px;
+  background: repeating-linear-gradient(-45deg, #c8102e 0 7px, #ffffff 7px 14px);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.06);
+}
+
+.lens-stage:has(.holiday-beam) {
+  isolation: isolate;
+}
+
+.holiday-beam {
+  --beam-mask: conic-gradient(
+    from 0deg at 100% 50%,
+    transparent 214deg,
+    #000 230deg,
+    #000 276deg,
+    transparent 290deg
+  );
+  position: absolute;
+  top: calc(50% - 30rem);
+  right: 10%;
+  z-index: -1;
+  width: 72rem;
+  height: 60rem;
+  pointer-events: none;
+}
+
+.holiday-beam-light,
+.holiday-beam-snow {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: var(--beam-mask);
+  mask-image: var(--beam-mask);
+}
+
+.holiday-beam-light {
+  background: radial-gradient(
+    ellipse 100% 70% at 100% 50%,
+    rgb(255 246 222 / 0.38),
+    rgb(255 246 222 / 0.14) 40%,
+    rgb(255 246 222 / 0.04) 70%,
+    transparent 92%
+  );
+}
+
+.holiday-beam-snow {
+  overflow: hidden;
+}
+
+.holiday-snowflake {
+  position: absolute;
+  top: 40%;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.9);
+  animation: holiday-snow linear infinite;
+}
+
+@keyframes holiday-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-40px, 34rem, 0);
+  }
+}
+
+:root:has(.holiday-on) .card-link .badge.product-badge {
+  background-color: #b5121b;
+  background-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.5) 50%, transparent 50%),
+    linear-gradient(rgb(0 0 0 / 0.5) 50%, transparent 50%);
+  background-size: 8px 8px;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+
+.holiday-on .cart-link::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 30px;
+  width: 11px;
+  height: 14px;
+  border-radius: 2px 2px 3px 3px;
+  background-color: #b5121b;
+  background-image:
+    radial-gradient(circle at 50% 3px, #f5f1e6 0 1.3px, transparent 1.6px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.5) 50%, transparent 50%),
+    linear-gradient(rgb(0 0 0 / 0.5) 50%, transparent 50%);
+  background-size: 100% 100%, 5px 5px, 5px 5px;
+  clip-path: polygon(50% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+  rotate: 14deg;
+  transform-origin: 50% 0;
+  animation: holiday-swing 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes holiday-swing {
+  0%,
+  100% {
+    rotate: 14deg;
+  }
+  50% {
+    rotate: 4deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snowflake,
+  .holiday-on .cart-link::after {
+    animation: none;
+  }
+
+  .holiday-snowflake {
+    display: none;
+  }
+}

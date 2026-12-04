@@ -11,6 +11,7 @@ import {
   PhoneIcon,
   SendIcon,
   ShieldIcon,
+  SparkIcon,
   SparkleListIcon,
   TruckIcon,
 } from "@/components/icons";
@@ -26,6 +27,7 @@ const GROUPS = [
       { href: "/admin/settings/contacts/", label: "Контакты", icon: PhoneIcon },
       { href: "/admin/settings/delivery/", label: "Доставка и оплата", icon: TruckIcon },
       { href: "/admin/settings/features/", label: "Преимущества", icon: SparkleListIcon },
+      { href: "/admin/settings/decor/", label: "Оформление", icon: SparkIcon },
     ],
   },
   {

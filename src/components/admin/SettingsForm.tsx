@@ -22,13 +22,14 @@ import type { DeliveryMethod, Site, WeightTariff } from "@/lib/schema";
  * лежат в той же записи настроек.
  */
 
-export type SettingsPart = "shop" | "contacts" | "delivery" | "features";
+export type SettingsPart = "shop" | "contacts" | "delivery" | "features" | "decor";
 
 const PART_TITLES: Record<SettingsPart, string> = {
   shop: "Магазин",
   contacts: "Контакты",
   delivery: "Доставка и оплата",
   features: "Преимущества",
+  decor: "Оформление сайта",
 };
 
 type Feature = { title: string; text: string };
@@ -147,6 +148,8 @@ export function SettingsForm({ site: initial, part }: { site: Site; part: Settin
           </div>
         </Section>
       )}
+
+      {part === "decor" && <DecorSettings site={site} commit={commit} />}
 
       {part === "contacts" && (
         <Section title="Контакты">
@@ -608,5 +611,148 @@ function WeightTariffFields({
         </>
       )}
     </div>
+  );
+}
+
+const DECOR_MODES: Array<{ id: Site["holiday"]["mode"]; label: string; hint: string }> = [
+  { id: "off", label: "Выключено", hint: "Сайт в обычном виде" },
+  { id: "on", label: "Включено", hint: "Декор показывается, пока его не выключат" },
+  { id: "auto", label: "Каждый год", hint: "Включается и выключается сам в указанные дни" },
+];
+
+const MONTHS = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+];
+
+function MonthDayField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [month, day] = value.split("-").map(Number);
+  const days = new Date(Date.UTC(2024, month, 0)).getUTCDate();
+  const emit = (nextMonth: number, nextDay: number) => {
+    const limit = new Date(Date.UTC(2024, nextMonth, 0)).getUTCDate();
+    onChange(`${String(nextMonth).padStart(2, "0")}-${String(Math.min(nextDay, limit)).padStart(2, "0")}`);
+  };
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div className="flex gap-2">
+        <select value={day} onChange={(event) => emit(month, Number(event.target.value))} className="field w-20" aria-label={`${label}: день`}>
+          {Array.from({ length: days }, (_, index) => (
+            <option key={index + 1} value={index + 1}>
+              {index + 1}
+            </option>
+          ))}
+        </select>
+        <select value={month} onChange={(event) => emit(Number(event.target.value), day)} className="field min-w-0 flex-1" aria-label={`${label}: месяц`}>
+          {MONTHS.map((name, index) => (
+            <option key={name} value={index + 1}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+function DecorSettings({
+  site,
+  commit,
+}: {
+  site: Site;
+  commit: (changes: Partial<Site>) => Promise<SaveResult>;
+}) {
+  const [holiday, setHoliday] = useState(site.holiday);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const changed = JSON.stringify(holiday) !== JSON.stringify(site.holiday);
+
+  const save = async () => {
+    setPending(true);
+    setSaved(false);
+    const result = await commit({ holiday });
+    setPending(false);
+    setProblems(result);
+    setSaved(result.length === 0);
+  };
+
+  return (
+    <Section title="Новогодний декор">
+      <p className="mb-4 text-sm text-brand-500">
+        Бело-красная полоса над шапкой, венок в логотипе, снег в луче фары на главной и клетчатые плашки на карточках
+        товаров.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {DECOR_MODES.map((mode) => (
+          <label
+            key={mode.id}
+            className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 ${
+              holiday.mode === mode.id ? "border-brand-700 bg-brand-50" : "border-brand-100 hover:bg-brand-50"
+            }`}
+          >
+            <input
+              type="radio"
+              name="holiday-mode"
+              checked={holiday.mode === mode.id}
+              onChange={() => {
+                setHoliday((current) => ({ ...current, mode: mode.id }));
+                setSaved(false);
+              }}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-brand-900">{mode.label}</span>
+              <span className="block text-xs text-brand-500">{mode.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+
+      {holiday.mode === "auto" && (
+        <div className="mt-4 grid gap-3 sm:max-w-lg sm:grid-cols-2">
+          <MonthDayField
+            label="С"
+            value={holiday.from}
+            onChange={(from) => {
+              setHoliday((current) => ({ ...current, from }));
+              setSaved(false);
+            }}
+          />
+          <MonthDayField
+            label="По"
+            value={holiday.to}
+            onChange={(to) => {
+              setHoliday((current) => ({ ...current, to }));
+              setSaved(false);
+            }}
+          />
+        </div>
+      )}
+
+      {problems.length > 0 && <p className="mt-3 text-sm text-red-700">{problems.join("; ")}</p>}
+
+      <div className="mt-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending || !changed}
+          className="btn-primary py-2 text-sm"
+        >
+          {pending ? "Сохраняем…" : "Сохранить"}
+        </button>
+        {saved && !changed && <span className="text-xs text-green-700">Сохранено</span>}
+      </div>
+    </Section>
   );
 }

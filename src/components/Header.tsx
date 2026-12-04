@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AccountLink } from "@/components/AccountLink";
 import { CartBadge } from "@/components/CartBadge";
 import { DisclaimerHint } from "@/components/DisclaimerHint";
+import { CandyStripe } from "@/components/HolidayDecor";
 import { HomeLink } from "@/components/HomeLink";
 import { PhoneIcon } from "@/components/icons";
 import { MobileMenu } from "@/components/MobileMenu";
@@ -16,6 +17,7 @@ import {
   getRootCategories,
   getSite,
 } from "@/lib/catalog";
+import { holidayActive } from "@/lib/holiday";
 
 /** Статические страницы — в одном месте, чтобы меню и подвал не разъезжались. */
 export const INFO_PAGES = [
@@ -28,6 +30,7 @@ export const INFO_PAGES = [
 
 export function Header() {
   const site = getSite();
+  const holiday = holidayActive(site);
   const counts = getCategoryCounts();
 
   // Меню строится по дереву: раздел верхнего уровня и его подразделы.
@@ -54,6 +57,7 @@ export function Header() {
     // Полупрозрачный фон с размытием: при прокрутке содержимое просвечивает
     // сквозь шапку, и она перестаёт быть отдельной плашкой поверх страницы.
     <header className="sticky top-0 z-50 border-b border-brand-100 bg-white/80 backdrop-blur-xl">
+      {holiday && <CandyStripe />}
       {/* Верхняя полоса: на мобильных прячем — там эта информация уезжает
           в меню и в подвал, а место на первом экране дороже. */}
       <div className="hidden border-b border-brand-100/70 lg:block">
@@ -95,13 +99,23 @@ export function Header() {
           className="flex shrink-0 flex-col items-center transition-opacity hover:opacity-80"
           ariaLabel={`${site.name} — на главную`}
         >
-          <img
-            src="/brand/logo.png"
-            alt={site.name}
-            width={600}
-            height={100}
-            className="h-5 w-auto drop-shadow-[0_0_6px_var(--color-accent-glow)] sm:h-6 lg:h-7"
-          />
+          {holiday ? (
+            <img
+              src="/brand/logo-holiday.png"
+              alt={site.name}
+              width={1200}
+              height={256}
+              className="-mt-[0.352rem] h-[1.602rem] w-auto drop-shadow-[0_0_6px_var(--color-accent-glow)] sm:-mt-[0.423rem] sm:h-[1.923rem] lg:-mt-[0.493rem] lg:h-[2.243rem]"
+            />
+          ) : (
+            <img
+              src="/brand/logo.png"
+              alt={site.name}
+              width={600}
+              height={100}
+              className="h-5 w-auto drop-shadow-[0_0_6px_var(--color-accent-glow)] sm:h-6 lg:h-7"
+            />
+          )}
           <span className="mt-1 text-[9px] leading-none font-semibold tracking-[0.12em] whitespace-nowrap text-brand-500 uppercase sm:text-[10px] lg:text-[11px]">
             Автосвет Беларусь
           </span>

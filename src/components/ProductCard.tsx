@@ -78,7 +78,7 @@ export function ProductCard({
           }`}
         />
         {product.badge && inStock && (
-          <span className="badge absolute top-1.5 left-1.5 bg-accent-400 px-1.5 py-0.5 text-[10px] text-brand-900 sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs">
+          <span className="product-badge badge absolute top-1.5 left-1.5 bg-accent-400 px-1.5 py-0.5 text-[10px] text-brand-900 sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs">
             {product.badge}
           </span>
         )}

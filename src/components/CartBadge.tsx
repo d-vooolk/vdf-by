@@ -24,7 +24,7 @@ export function CartBadge({ currencySymbol }: { currencySymbol: string }) {
   return (
     <Link
       href="/cart/"
-      className="group relative flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors hover:bg-brand-50"
+      className="cart-link group relative flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors hover:bg-brand-50"
       aria-label={count > 0 ? `Корзина, товаров: ${count}` : "Корзина пуста"}
     >
       <span className="relative">

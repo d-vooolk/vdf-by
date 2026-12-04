@@ -7,8 +7,10 @@ import { ListingTrailKeeper } from "@/components/ListingTrail";
 import { SourceKeeper } from "@/components/SourceKeeper";
 import { getSite } from "@/lib/catalog";
 import { getChannels } from "@/lib/contacts";
+import { holidayActive } from "@/lib/holiday";
 
 import "../theme-heritage.css";
+import "../holiday.css";
 
 /**
  * Обрамление витрины: шапка с меню и поиском, подвал с контактами.
@@ -25,10 +27,11 @@ export default function ShopLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   // Панель связи стоит здесь, а не в каждой странице: она висит поверх
   // содержимого на всём сайте, включая корзину и страницу заказа.
-  const channels = getChannels(getSite());
+  const site = getSite();
+  const channels = getChannels(site);
 
   return (
-    <div className="theme-heritage flex min-h-dvh flex-col">
+    <div className={`theme-heritage flex min-h-dvh flex-col ${holidayActive(site) ? "holiday-on" : ""}`}>
       {/* Ссылка для клавиатуры и скринридеров: позволяет пропустить шапку
           с меню и поиском и уйти сразу к содержимому страницы. */}
       <a

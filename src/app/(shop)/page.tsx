@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CarPicker } from "@/components/CarPicker";
 import { CategoryGrid } from "@/components/CategoryTile";
+import { HeadlightSnow } from "@/components/HolidayDecor";
 import { HomeQuickLinks } from "@/components/HomeQuickLinks";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
@@ -20,6 +21,7 @@ import {
   getRootCategories,
   getSite,
 } from "@/lib/catalog";
+import { holidayActive } from "@/lib/holiday";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
@@ -37,6 +39,7 @@ const ICONS = [TruckIcon, ShieldIcon, CheckIcon, PhoneIcon];
 
 export default function HomePage() {
   const site = getSite();
+  const holiday = holidayActive(site);
   const categories = getRootCategories();
   const featured = getPopularProducts(10);
   const newest = getNewestProducts(10);
@@ -64,8 +67,8 @@ export default function HomePage() {
         шапке они есть на каждой странице сайта.
       */}
       <section className="beam grid-hint relative overflow-hidden border-b border-brand-100">
-        <div className="container-page grid gap-8 py-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-8 lg:py-6">
-          <div>
+        <div className="container-page relative grid gap-8 py-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-8 lg:py-6">
+          <div className="relative z-10">
             {/* h1 на главной — под самый частотный запрос. Текст менять
                 нельзя, а подать его крупнее можно. */}
             <h1 className="text-[1.75rem] leading-[1.1] font-semibold text-brand-900 sm:text-4xl lg:text-[2.4rem]">
@@ -141,6 +144,7 @@ export default function HomePage() {
             aria-hidden="true"
           >
             <div className="lens-stage">
+              {holiday && <HeadlightSnow />}
               <span className="lens-rays" />
               <span className="lens-halo" />
               <span className="lens-bezel">

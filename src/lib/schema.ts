@@ -248,6 +248,13 @@ export const siteSchema = z.strictObject({
    * это ручные санкции, а не просто неточность.
    */
   returnDays: z.number().int().nonnegative().default(0),
+  holiday: z
+    .strictObject({
+      mode: z.enum(["off", "on", "auto"]),
+      from: z.string().regex(/^\d{2}-\d{2}$/, "Начало — месяц и день в формате ММ-ДД"),
+      to: z.string().regex(/^\d{2}-\d{2}$/, "Окончание — месяц и день в формате ММ-ДД"),
+    })
+    .default({ mode: "auto", from: "12-01", to: "01-14" }),
   features: z
     .array(
       z.strictObject({ title: z.string().min(1), text: z.string().min(1) }),

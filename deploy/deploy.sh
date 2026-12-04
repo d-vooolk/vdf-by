@@ -136,6 +136,13 @@ SHELL=/bin/bash
 CRON
 chmod 644 /etc/cron.d/vdf-rates
 
+echo "==> Новогоднее оформление: включение и выключение по датам из настроек"
+cat > /etc/cron.d/vdf-holiday <<CRON
+SHELL=/bin/bash
+5 * * * * root curl -s -X POST --max-time 120 -H "x-cron-key: \$(cat $APP/var/cron-key)" localhost:$PORT/api/cron/holiday/ -o $APP/var/holiday.log
+CRON
+chmod 644 /etc/cron.d/vdf-holiday
+
 echo "==> Ежедневная копия базы"
 cat > /etc/cron.d/vdf-backup <<CRON
 SHELL=/bin/bash
