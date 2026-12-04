@@ -71,7 +71,7 @@ export function OrderBulk({ ids, children }: { ids: number[]; children: React.Re
             onChange={(event) => setStatus(event.target.value as OrderStatus)}
             disabled={pending}
             aria-label="Новый статус"
-            className="field min-w-0 flex-1 py-1.5 text-sm sm:flex-none"
+            className="field min-w-0 flex-1 py-1.5 text-sm sm:w-auto sm:flex-none"
           >
             {orderStatusesFor(true).map((entry) => (
               <option key={entry.id} value={entry.id}>
