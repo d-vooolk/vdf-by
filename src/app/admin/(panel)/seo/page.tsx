@@ -108,8 +108,15 @@ function googleDaily(data: GoogleData, field: "clicks" | "impressions"): DailyPo
   return fromFirstValue(data.daily.map((row) => ({ date: row.keys[0], value: row[field] })));
 }
 
+function untilLastValue(points: DailyPoint[]): DailyPoint[] {
+  const last = points.findLastIndex((point) => point.value > 0);
+  return last >= 0 ? points.slice(0, last + 1) : points;
+}
+
 function webmasterDaily(points: Array<{ date: string; value: number }> | undefined): DailyPoint[] {
-  return fromFirstValue((points ?? []).map((point) => ({ date: point.date.slice(0, 10), value: point.value ?? 0 })));
+  return untilLastValue(
+    fromFirstValue((points ?? []).map((point) => ({ date: point.date.slice(0, 10), value: point.value ?? 0 }))),
+  );
 }
 
 function metrikaOrganicDaily(data: MetrikaData): DailyPoint[] {
@@ -220,7 +227,7 @@ function Charts({ snapshot }: { snapshot: SearchSnapshot }) {
       <Panel title="Показы в Google по дням">
         {google ? <NeonLine points={googleDaily(google, "impressions")} unit={SHOWS} tone="sky" /> : <Empty />}
       </Panel>
-      <Panel title="Показы в Яндексе по дням">
+      <Panel title="Показы в Яндексе по дням" note="Данные Вебмастера приходят с задержкой 2–3 дня">
         {webmaster ? <NeonLine points={webmasterDaily(webmaster.queryHistory.TOTAL_SHOWS)} unit={SHOWS} tone="amber" /> : <Empty />}
       </Panel>
       <Panel title="Визиты из поисковых систем по дням" note="Яндекс.Метрика, все поисковики вместе">
