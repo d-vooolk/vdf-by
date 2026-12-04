@@ -7,6 +7,7 @@ import { HeadlightSnow } from "@/components/HolidayDecor";
 import { HomeQuickLinks } from "@/components/HomeQuickLinks";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
+import { ReviewRatings, ReviewsSection } from "@/components/Reviews";
 import {
   CheckIcon,
   ChevronRightIcon,
@@ -22,6 +23,7 @@ import {
   getSite,
 } from "@/lib/catalog";
 import { holidayActive } from "@/lib/holiday";
+import { GOOGLE_PLACE_ID, googleReviews, yandexRating } from "@/lib/reviews";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
@@ -37,7 +39,8 @@ export const revalidate = 3600;
 
 const ICONS = [TruckIcon, ShieldIcon, CheckIcon, PhoneIcon];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [yandex, google] = await Promise.all([yandexRating(), googleReviews()]);
   const site = getSite();
   const holiday = holidayActive(site);
   const categories = getRootCategories();
@@ -109,6 +112,8 @@ export default function HomePage() {
                 {site.phone}
               </a>
             </div>
+
+            <ReviewRatings yandex={yandex} google={google} />
 
             <dl className="mt-5 grid max-w-lg grid-cols-3 gap-4 border-t border-brand-100 pt-4 sm:gap-6">
               <div>
@@ -303,6 +308,8 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <ReviewsSection google={google} googlePlaceId={GOOGLE_PLACE_ID} />
 
       {/* ------------------------ Текст для поиска ---------------------- */}
       <section className="border-t border-brand-100 bg-brand-50/50 py-20">
