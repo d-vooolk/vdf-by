@@ -27,9 +27,12 @@ import {
 import { formatPrice, pluralize } from "@/lib/format";
 import { getImage } from "@/lib/images";
 import type { Category, Product } from "@/lib/schema";
+import { SERVICE_SITE } from "@/lib/service-contacts";
 import { hasAnyInStock, hasPrice, priceRange } from "@/lib/variant";
 
 const LEAD_PRODUCTS = 3;
+const INLINE_LINK =
+  "font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-700";
 
 interface ArticleViewProps {
   article: Article;
@@ -59,9 +62,16 @@ function Inline({ text }: { text: string }) {
         }
         const product = part.href.match(PRODUCT_LINK);
         if (product && !getProductBySlug(product[1])) return part.text;
+        if (part.href.startsWith(SERVICE_SITE)) {
+          return (
+            <a key={index} href={part.href} target="_blank" rel="noopener" className={INLINE_LINK}>
+              {part.text}
+            </a>
+          );
+        }
         if (!part.href.startsWith("/")) return part.text;
         return (
-          <Link key={index} href={part.href} className="font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-700">
+          <Link key={index} href={part.href} className={INLINE_LINK}>
             {part.text}
           </Link>
         );

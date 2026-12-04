@@ -32,7 +32,8 @@ ssh vdf-home 'cat /var/www/vdf.by/var/seo/report-ГГГГ-ММ-ДД.md'
 scp scripts/seo-topvisor.mjs vdf-home:/tmp/ && ssh vdf-home 'node /tmp/seo-topvisor.mjs --credentials /var/www/vdf.by/var/topvisor.txt --base ДАТА_ПРОШЛОГО_СРЕЗА; rm /tmp/seo-topvisor.mjs'
 ```
 
-`--filter "регулярка"` сужает список фраз, `--from` / `--to` — период.
+`--filter "регулярка"` сужает список фраз, `--from` / `--to` — период,
+`--competitor prime-auto.by` — колонка с позицией конкурента.
 Скрипт сам ищет проект по сайту vdf.by: первый проект в аккаунте —
 prime-auto.by, по нему цифры будут чужие. Google в проекте проверяется
 только до 10 места — топ-30 по нему не считать. Снимки выдачи
@@ -72,6 +73,10 @@ prime-auto.by — мастерская той же компании (УНП 1938
 «установка», «замена», «ремонт», «под ключ» — запросы prime-auto.by.
 `/ustanovka/` на vdf.by закрыта от индексации. Предлагая точки роста,
 запросы мастерской отдавать prime-auto.by.
+
+Проверка склейки: `--competitor prime-auto.by --filter "би лед"`. Если по
+фразам би-LED в выдаче всегда только один из двух сайтов — Яндекс считает
+их аффилиатами.
 
 ## 7. Ответ пользователю
 

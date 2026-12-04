@@ -23,6 +23,7 @@ const to = arg("to", day(Date.now()));
 const from = arg("from", day(Date.parse(to) - 35 * DAY_MS));
 const base = arg("base", null);
 const filter = arg("filter", null);
+const competitorSite = arg("competitor", null);
 
 const [userId, key] = fs
   .readFileSync(arg("credentials", path.join(ROOT, "var", "topvisor.txt")), "utf8")
@@ -55,6 +56,12 @@ const regions = project.searchers.flatMap((searcher) =>
   })),
 );
 
+const competitors = competitorSite
+  ? await call("get/projects_2/competitors", { project_id: project.id, fields: ["id", "site"] })
+  : [];
+const competitor = competitors.find((entry) => entry.site === competitorSite);
+if (competitorSite && !competitor) throw new Error(`нет конкурента ${competitorSite} в проекте ${project.name}`);
+
 const history = await call("get/positions_2/history", {
   project_id: project.id,
   regions_indexes: regions.map((region) => region.index),
@@ -62,12 +69,13 @@ const history = await call("get/positions_2/history", {
   date2: to,
   show_exists_dates: 1,
   positions_fields: ["position", "relevant_url"],
+  ...(competitor ? { competitors_ids: [project.id, competitor.id] } : {}),
 });
 
 const keywords = history.keywords ?? [];
 const cell = (keyword, date, region) => keyword.positionsData?.[`${date}:${project.id}:${region.index}`];
-const position = (keyword, date, region) => {
-  const value = Number(cell(keyword, date, region)?.position);
+const position = (keyword, date, region, owner = project.id) => {
+  const value = Number(keyword.positionsData?.[`${date}:${owner}:${region.index}`]?.position);
   return value > 0 ? value : null;
 };
 
@@ -96,13 +104,15 @@ for (const region of regions) {
   const first = (base && dates.find((date) => date >= base)) ?? dates[0];
   const pattern = filter ? new RegExp(filter, "i") : null;
   console.log(`\nФразы ${first} → ${last}${pattern ? `, фильтр /${filter}/` : ""}:\n`);
-  console.log("| Фраза | Было | Стало | Страница |");
-  console.log("|---|---|---|---|");
+  const rival = competitor ? ` ${competitor.site} |` : "";
+  console.log(`| Фраза | Было | Стало | Страница |${rival}`);
+  console.log(`|---|---|---|---|${competitor ? "---|" : ""}`);
   for (const keyword of keywords) {
     if (pattern && !pattern.test(keyword.name)) continue;
     const before = position(keyword, first, region);
     const after = position(keyword, last, region);
     const url = (cell(keyword, last, region)?.relevant_url ?? "").replace(/^https?:\/\/[^/]+/, "");
-    console.log(`| ${keyword.name} | ${before ?? "—"} | ${after ?? "—"} | ${url} |`);
+    const rivalPosition = competitor ? ` ${position(keyword, last, region, competitor.id) ?? "—"} |` : "";
+    console.log(`| ${keyword.name} | ${before ?? "—"} | ${after ?? "—"} | ${url} |${rivalPosition}`);
   }
 }
