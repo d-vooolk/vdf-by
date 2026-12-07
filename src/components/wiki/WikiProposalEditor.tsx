@@ -60,6 +60,8 @@ export function WikiProposalEditor({
   const fileInput = useRef<HTMLInputElement>(null);
 
   const dirty = text !== savedText;
+  // На проверке предложение уже у проверяющего — правки сохраняются сразу, отправлять снова не нужно
+  const pending = proposal?.status === "PENDING";
   const hasContent = Boolean(text.trim()) || Boolean(proposal?.media.length) || Boolean(proposal?.products.length);
 
   const run = async (kind: typeof busy, action: () => Promise<void>) => {
@@ -122,7 +124,7 @@ export function WikiProposalEditor({
         onClose();
         return;
       }
-      if (!window.confirm("Удалить черновик вместе с фото и видео?")) return;
+      if (!window.confirm(pending ? "Удалить предложение вместе с фото и видео?" : "Удалить черновик вместе с фото и видео?")) return;
       await wikiRequest(`/proposal/?id=${encodeURIComponent(proposal.id)}`, { method: "DELETE" });
       await onChanged();
       onClose();
@@ -201,6 +203,7 @@ export function WikiProposalEditor({
           <h3 className="mt-1 text-lg font-semibold text-brand-900">{sectionName}</h3>
           <p className="mt-1 text-sm text-brand-500">
             Ваш текст допишется в конец раздела после проверки. Фото, видео и товары появятся вместе с ним.
+            Уже опубликованное выше не меняется — можно только дописать своё.
           </p>
         </div>
         <button type="button" onClick={onClose} className="btn-ghost px-2 py-2" aria-label="Закрыть">
@@ -242,7 +245,7 @@ export function WikiProposalEditor({
         )}
         <button type="button" onClick={save} disabled={!dirty || Boolean(busy)} className="btn-secondary sm:ml-auto">
           {busy === "save" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-          Сохранить черновик
+          {pending ? "Сохранить изменения" : "Сохранить черновик"}
         </button>
       </div>
 
@@ -318,17 +321,35 @@ export function WikiProposalEditor({
       <div className="flex flex-wrap gap-2 border-t border-brand-100 pt-4">
         <button type="button" onClick={discard} disabled={Boolean(busy)} className="btn-ghost text-red-600">
           <TrashIcon className="h-4 w-4" />
-          {proposal ? "Удалить черновик" : "Отмена"}
+          {pending ? "Удалить предложение" : proposal ? "Удалить черновик" : "Отмена"}
         </button>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!hasContent || Boolean(busy) || uploads.length > 0}
-          className="btn-primary sm:ml-auto"
-        >
-          {busy === "submit" ? <SpinnerIcon className="h-4 w-4 animate-spin" /> : <SendIcon className="h-4 w-4" />}
-          Отправить на проверку
-        </button>
+        {pending ? (
+          <button
+            type="button"
+            onClick={() =>
+              run("save", async () => {
+                if (dirty) await saveText();
+                await onChanged();
+                onClose();
+              })
+            }
+            disabled={Boolean(busy) || uploads.length > 0}
+            className="btn-primary sm:ml-auto"
+          >
+            {busy === "save" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+            Готово
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!hasContent || Boolean(busy) || uploads.length > 0}
+            className="btn-primary sm:ml-auto"
+          >
+            {busy === "submit" ? <SpinnerIcon className="h-4 w-4 animate-spin" /> : <SendIcon className="h-4 w-4" />}
+            Отправить на проверку
+          </button>
+        )}
       </div>
     </div>
   );

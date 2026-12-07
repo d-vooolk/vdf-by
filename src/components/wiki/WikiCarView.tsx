@@ -12,6 +12,39 @@ import type { WikiCarKey, WikiEntry, WikiProposal, WikiSection } from "./types";
 
 const GENERAL = "general";
 
+const OWN_STATUS: Record<string, string> = {
+  DRAFT: "черновик, видите только вы",
+  PENDING: "на проверке",
+  CHANGES_REQUESTED: "нужно доработать",
+};
+
+function ProductList({ products }: { products: WikiEntry["products"] }) {
+  return (
+    <div className="space-y-2">
+      <p className="label">Товары</p>
+      <ul className="space-y-2">
+        {products.map((product) => (
+          <li key={product.id}>
+            <a
+              href={product.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 rounded-control p-1 text-sm text-brand-800 hover:bg-brand-50"
+            >
+              {product.imageUrl ? (
+                <img src={product.imageUrl} alt="" className="photo-bed h-11 w-11 rounded-control object-contain" />
+              ) : (
+                <span className="photo-bed h-11 w-11 rounded-control" />
+              )}
+              {product.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function WikiCarView({
   carKey,
   carName,
@@ -90,7 +123,10 @@ export function WikiCarView({
   const media = mediaOf(current.id);
   const products = productsOf(current.id);
   const proposal = proposalOf(current.id);
-  const canEdit = !proposal || proposal.status === "DRAFT" || proposal.status === "CHANGES_REQUESTED";
+  const editOwn = () => {
+    setComposing(true);
+    setEditing(true);
+  };
 
   return (
     <section className="space-y-4">
@@ -164,28 +200,19 @@ export function WikiCarView({
 
             {media.length > 0 && <WikiMediaGrid media={media} />}
 
-            {products.length > 0 && (
-              <div className="space-y-2">
-                <p className="label">Товары</p>
-                <ul className="space-y-2">
-                  {products.map((product) => (
-                    <li key={product.id}>
-                      <a
-                        href={product.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-3 rounded-control p-1 text-sm text-brand-800 hover:bg-brand-50"
-                      >
-                        {product.imageUrl ? (
-                          <img src={product.imageUrl} alt="" className="photo-bed h-11 w-11 rounded-control object-contain" />
-                        ) : (
-                          <span className="photo-bed h-11 w-11 rounded-control" />
-                        )}
-                        {product.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+            {products.length > 0 && <ProductList products={products} />}
+
+            {/* Своё дополнение — видит только автор, пока его не приняли; утверждённое выше не меняется */}
+            {proposal && !editing && (proposal.text.trim() || proposal.media.length > 0 || proposal.products.length > 0) && (
+              <div className="space-y-4 rounded-control border border-dashed border-sky-300 bg-sky-50/50 p-4">
+                <p className="text-sm font-semibold text-brand-900">
+                  Ваше дополнение <span className="font-normal text-brand-500">· {OWN_STATUS[proposal.status]}</span>
+                </p>
+                {proposal.text.trim() && (
+                  <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-brand-800">{proposal.text}</div>
+                )}
+                {proposal.media.length > 0 && <WikiMediaGrid media={proposal.media} />}
+                {proposal.products.length > 0 && <ProductList products={proposal.products} />}
               </div>
             )}
           </div>
@@ -198,8 +225,15 @@ export function WikiCarView({
           <div>
             <p className="font-semibold">Ваша информация на проверке</p>
             <p className="mt-0.5">
-              Раздел «{current.name}» обновится, когда мы её проверим. Если что-то нужно уточнить — напишем здесь.
+              Раздел «{current.name}» обновится, когда мы её проверим. До проверки её можно поправить. Если что-то
+              нужно уточнить — напишем здесь.
             </p>
+            {!editing && (
+              <button type="button" onClick={editOwn} className="btn-secondary mt-3 py-2">
+                <PencilIcon className="h-4 w-4" />
+                Изменить
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -208,21 +242,14 @@ export function WikiCarView({
         <div className="card space-y-3 border-amber-200 p-4">
           <p className="font-semibold text-brand-900">Нужно доработать</p>
           <ReviewNotes notes={proposal.reviewNotes} />
-          <button
-            type="button"
-            onClick={() => {
-              setComposing(true);
-              setEditing(true);
-            }}
-            className="btn-primary"
-          >
+          <button type="button" onClick={editOwn} className="btn-primary">
             <PencilIcon className="h-4 w-4" />
             Исправить
           </button>
         </div>
       )}
 
-      {!loading && !error && editing && canEdit && (
+      {!loading && !error && editing && (
         <WikiProposalEditor
           key={current.id ?? GENERAL}
           carKey={carKey}
@@ -240,15 +267,8 @@ export function WikiCarView({
         </button>
       )}
 
-      {!loading && !error && !composing && proposal && canEdit && proposal.status !== "CHANGES_REQUESTED" && (
-        <button
-          type="button"
-          onClick={() => {
-            setComposing(true);
-            setEditing(true);
-          }}
-          className="btn-secondary w-full sm:w-auto"
-        >
+      {!loading && !error && !composing && proposal?.status === "DRAFT" && (
+        <button type="button" onClick={editOwn} className="btn-secondary w-full sm:w-auto">
           <PencilIcon className="h-4 w-4" />
           Продолжить черновик «{current.name}»
         </button>

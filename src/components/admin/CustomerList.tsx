@@ -32,6 +32,8 @@ export interface CustomerCardData {
   seller: boolean;
   orders: number;
   ordersTotal: number;
+  /** Карточек вики заполнил (принята его информация); 0 — счётчик не показываем */
+  wikiCards: number;
   lastOrderAt: number | null;
   createdAt: number;
   lastLoginAt: number | null;
@@ -133,6 +135,11 @@ export function CustomerList({ customers, currencySymbol }: { customers: Custome
                     {pluralize(customer.orders, "заказ", "заказа", "заказов")}
                     {customer.orders > 0 && ` · ${formatPrice(customer.ordersTotal, currencySymbol)}`}
                   </span>
+                  {customer.wikiCards > 0 && (
+                    <span className="tnum text-brand-500">
+                      wiki: {pluralize(customer.wikiCards, "карточка", "карточки", "карточек")}
+                    </span>
+                  )}
                 </p>
                 {customer.address && <p className="truncate text-xs text-brand-500">{customer.address}</p>}
               </div>
@@ -191,6 +198,7 @@ function CustomerCard({
             <Stat label="На сумму" value={formatPrice(customer.ordersTotal, currencySymbol)} />
           </div>
           <CardRow label="Последний">{formatDate(customer.lastOrderAt)}</CardRow>
+          {customer.wikiCards > 0 && <CardRow label="Wiki">{pluralize(customer.wikiCards, "карточка заполнена", "карточки заполнены", "карточек заполнено")}</CardRow>}
           {customer.orders > 0 && (
             <button
               type="button"

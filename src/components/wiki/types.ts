@@ -103,3 +103,9 @@ export interface CarOption {
   year_from?: number | null;
   year_to?: number | null;
 }
+
+/** Сколько карточек покупатель заполнил (принята его информация) и сколько ждёт проверки */
+export interface WikiStats {
+  filledCards: number;
+  pending: number;
+}

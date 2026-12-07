@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CustomerList } from "@/components/admin/CustomerList";
 import { ClockIcon, CloseIcon, UserIcon, WalletIcon } from "@/components/icons";
 import { getSite } from "@/lib/catalog";
+import { crmWiki } from "@/lib/crm-wiki";
 import { listCustomers } from "@/lib/customers";
 import { formatPrice, pluralize } from "@/lib/format";
 import { smsConfigured } from "@/lib/sms";
@@ -31,6 +32,8 @@ export default async function CustomersPage({ searchParams }: PageProps) {
   const counts = Object.fromEntries(
     TABS.map((entry) => [entry.id, listCustomers(entry.id).length]),
   ) as Record<Tab, number>;
+  // Заполненные карточки вики (принятая информация) — из CRM; не ответила — счётчиков просто нет
+  const wikiCards = await crmWiki<Record<string, number>>("/contributors", null).catch(() => ({}) as Record<string, number>);
 
   return (
     <div className="space-y-5">
@@ -108,6 +111,7 @@ export default async function CustomersPage({ searchParams }: PageProps) {
             seller: customer.seller,
             orders: customer.orders,
             ordersTotal: customer.ordersTotal,
+            wikiCards: wikiCards[String(customer.id)] ?? 0,
             lastOrderAt: customer.lastOrderAt,
             createdAt: customer.createdAt,
             lastLoginAt: customer.lastLoginAt,

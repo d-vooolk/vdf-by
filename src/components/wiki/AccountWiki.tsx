@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Combobox, type ComboOption } from "@/components/Combobox";
 import { AlertIcon, ChevronRightIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
+import { plural } from "@/lib/format";
 
 import { carTitle, errorText, wikiRequest } from "./api";
 import { WikiCarView } from "./WikiCarView";
-import type { CarOption, WikiCarKey, WikiEntrySummary, WikiProposal, WikiSection } from "./types";
+import type { CarOption, WikiCarKey, WikiEntrySummary, WikiProposal, WikiSection, WikiStats } from "./types";
 
 const STATUS_LABEL: Record<WikiProposal["status"], string> = {
   DRAFT: "Черновик",
@@ -55,6 +56,7 @@ export function AccountWiki() {
   const [entries, setEntries] = useState<WikiEntrySummary[]>([]);
   const [sections, setSections] = useState<WikiSection[]>([]);
   const [proposals, setProposals] = useState<WikiProposal[]>([]);
+  const [stats, setStats] = useState<WikiStats | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -75,13 +77,14 @@ export function AccountWiki() {
   const loadLists = useCallback(
     () =>
       Promise.all([
-        wikiRequest<{ entries: WikiEntrySummary[]; sections: WikiSection[] }>("/entries/"),
+        wikiRequest<{ entries: WikiEntrySummary[]; sections: WikiSection[]; stats: WikiStats | null }>("/entries/"),
         wikiRequest<{ proposals: WikiProposal[] }>("/proposals/"),
       ])
         .then(([list, mine]) => {
           setEntries(list.entries);
           setSections([...list.sections].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)));
           setProposals(mine.proposals);
+          setStats(list.stats);
           setError("");
         })
         .catch((err) => setError(errorText(err)))
@@ -154,6 +157,14 @@ export function AccountWiki() {
   return (
     <div className="space-y-6">
       <section className="card space-y-3 p-5">
+        {stats && (stats.filledCards > 0 || stats.pending > 0) && (
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-control bg-brand-50 px-4 py-3">
+            <span className="text-sm text-brand-600">Вы заполнили</span>
+            <span className="tnum text-2xl font-semibold text-brand-900">{stats.filledCards}</span>
+            <span className="text-sm text-brand-600">{plural(stats.filledCards, "карточку", "карточки", "карточек")}</span>
+            {stats.pending > 0 && <span className="text-sm text-brand-400">· на проверке: {stats.pending}</span>}
+          </div>
+        )}
         <div>
           <h2 className="text-lg font-semibold text-brand-900">Wiki по автомобилям</h2>
           <p className="mt-1 text-sm text-brand-500">
