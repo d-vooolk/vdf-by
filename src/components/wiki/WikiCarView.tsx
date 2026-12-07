@@ -33,6 +33,8 @@ export function WikiCarView({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [photo, setPhoto] = useState<"loading" | "ready" | "error">("loading");
+  // Режим редактирования: видны все разделы, при просмотре — только заполненные
+  const [editMode, setEditMode] = useState(false);
 
   const load = useCallback(
     () =>
@@ -61,10 +63,21 @@ export function WikiCarView({
     id ? (entry?.sections.find((s) => s.sectionId === id)?.content ?? "") : (entry?.content ?? "");
   const mediaOf = (id: string | null) => entry?.media.filter((m) => (m.sectionId ?? null) === id) ?? [];
   const productsOf = (id: string | null) => entry?.products.filter((p) => (p.sectionId ?? null) === id) ?? [];
-  const filled = (id: string | null) => Boolean(textOf(id).trim()) || mediaOf(id).length > 0;
+  const filled = (id: string | null) =>
+    Boolean(textOf(id).trim()) || mediaOf(id).length > 0 || productsOf(id).length > 0;
   const proposalOf = (id: string | null) => proposals.find((p) => (p.sectionId ?? null) === id) ?? null;
 
   const current = tabs.find((tab) => tab.id === sectionId) ?? tabs[0];
+  // При просмотре пустые разделы скрыты — как в CRM. Виден открытый сейчас и тот, где есть своё
+  // предложение; в режиме редактирования — все, чтобы дописать в пустой
+  const visibleTabs = editMode || editing
+    ? tabs
+    : tabs.filter((tab) => tab.id === null || tab.id === current.id || filled(tab.id) || proposalOf(tab.id));
+  const hasHidden = visibleTabs.length < tabs.length;
+  const openSection = (id: string | null) => {
+    setEditing(false);
+    onSection(id);
+  };
   const text = textOf(current.id);
   const media = mediaOf(current.id);
   const products = productsOf(current.id);
@@ -93,17 +106,14 @@ export function WikiCarView({
         </div>
 
         <div className="mt-4 flex flex-wrap gap-1 border-b border-brand-100 pb-2">
-          {tabs.map((tab) => {
+          {visibleTabs.map((tab) => {
             const active = tab.id === current.id;
             const own = proposalOf(tab.id);
             return (
               <button
                 key={tab.id ?? GENERAL}
                 type="button"
-                onClick={() => {
-                  setEditing(false);
-                  onSection(tab.id);
-                }}
+                onClick={() => openSection(tab.id)}
                 className={`flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm font-medium transition-colors ${
                   active ? "bg-brand-100 text-brand-900" : "text-brand-500 hover:bg-brand-50 hover:text-brand-800"
                 }`}
@@ -119,6 +129,19 @@ export function WikiCarView({
               </button>
             );
           })}
+          {!loading && !editing && (editMode || hasHidden) && (
+            <button
+              type="button"
+              onClick={() => setEditMode((on) => !on)}
+              aria-pressed={editMode}
+              className={`ml-auto flex items-center gap-1 rounded-control px-3 py-1.5 text-sm font-medium transition-colors ${
+                editMode ? "bg-brand-900 text-white" : "text-brand-400 hover:bg-brand-50 hover:text-brand-800"
+              }`}
+            >
+              <PencilIcon className="h-4 w-4" />
+              {editMode ? "Готово" : "Редактирование"}
+            </button>
+          )}
         </div>
 
         {loading ? (
