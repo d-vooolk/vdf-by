@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { getDb } from "./db";
 
 export const POPULAR_DAYS = 30;
@@ -60,3 +62,5 @@ export function productViewCounts(days = POPULAR_DAYS): Map<string, number> {
     .all(dayKey(Date.now() - days * DAY_MS)) as Array<{ id: string; views: number }>;
   return new Map(rows.map((row) => [row.id, row.views]));
 }
+
+export const recentProductViews = cache(() => productViewCounts());

@@ -18,6 +18,7 @@ import {
   PER_PAGE,
   type ListingState,
 } from "@/lib/listing";
+import { recentProductViews } from "@/lib/product-views";
 import { buildMetadata, itemListJsonLd, sentences } from "@/lib/seo";
 import { cheapestPrice, hasAnyInStock } from "@/lib/variant";
 
@@ -51,7 +52,7 @@ export function CatalogView({ listing }: { listing: ListingState }) {
   const categories = getRootCategories();
   const products = getProducts();
 
-  const shown = listingPage(products, listing);
+  const shown = listingPage(products, listing, recentProductViews());
 
   return (
     <div className="container-page">

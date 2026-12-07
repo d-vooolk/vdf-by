@@ -587,7 +587,7 @@ function OrdersDialog({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="tnum text-sm font-semibold text-brand-900">№{order.id}</span>
+                    <span className="tnum text-sm font-semibold text-brand-900">№{order.number}</span>
                     <OrderStatusBadge status={order.status} />
                   </span>
                   <span className="tnum shrink-0 text-sm font-semibold text-brand-900">

@@ -467,6 +467,7 @@ export function deleteCustomer(id: number): void {
 
 export interface CustomerOrder {
   id: number;
+  number: string;
   createdAt: number;
   status: OrderStatus;
   total: number;
@@ -479,12 +480,13 @@ export interface CustomerOrder {
 export function customerOrders(customer: Pick<Customer, "id" | "phone">): CustomerOrder[] {
   const rows = getDb()
     .prepare(
-      `SELECT id, created_at, status, total, currency, delivery_name, wholesale, items
+      `SELECT id, number, created_at, status, total, currency, delivery_name, wholesale, items
          FROM orders WHERE customer_id = ? OR substr(phone_digits, -9) = ?
         ORDER BY created_at DESC LIMIT 200`,
     )
     .all(customer.id, localPart(customer.phone)) as Array<{
     id: number;
+    number: string;
     created_at: number;
     status: OrderStatus;
     total: number;
@@ -495,6 +497,7 @@ export function customerOrders(customer: Pick<Customer, "id" | "phone">): Custom
   }>;
   return rows.map((row) => ({
     id: row.id,
+    number: row.number,
     createdAt: row.created_at,
     status: row.status,
     total: row.total,

@@ -4,7 +4,8 @@ import { hasAnyInStock, priceRange } from "./variant";
 export const PER_PAGE = 60;
 
 export const SORT_LABELS = {
-  default: "По умолчанию",
+  default: "Сначала популярные",
+  manual: "Порядок магазина",
   "price-asc": "Сначала дешевле",
   "price-desc": "Сначала дороже",
   name: "По названию",
@@ -39,10 +40,11 @@ export function readListing(params: ListingParams): ListingState {
   };
 }
 
-export function sortProducts(products: Product[], sort: SortKey): Product[] {
+export function sortProducts(products: Product[], sort: SortKey, views?: Map<string, number>): Product[] {
   const entries = products.map((product, order) => ({
     product,
     order,
+    views: views?.get(product.id) ?? 0,
     inStock: hasAnyInStock(product),
     price: priceRange(product).min,
   }));
@@ -60,6 +62,8 @@ export function sortProducts(products: Product[], sort: SortKey): Product[] {
         return b.price - a.price || a.order - b.order;
       case "name":
         return a.product.title.localeCompare(b.product.title, "ru");
+      case "default":
+        return b.views - a.views || a.order - b.order;
       default:
         return a.order - b.order;
     }
@@ -71,10 +75,10 @@ export function clampPage(total: number, page: number): number {
   return Math.min(page, Math.max(1, Math.ceil(total / PER_PAGE)));
 }
 
-export function listingPage(products: Product[], state: ListingState) {
+export function listingPage(products: Product[], state: ListingState, views?: Map<string, number>) {
   const pages = Math.max(1, Math.ceil(products.length / PER_PAGE));
   const page = clampPage(products.length, state.page);
-  const sorted = sortProducts(products, state.sort);
+  const sorted = sortProducts(products, state.sort, views);
   return {
     items: sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE),
     page,

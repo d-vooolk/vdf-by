@@ -24,8 +24,12 @@ function representative(group: TypeGroup): Product {
   )[0].product;
 }
 
+export function groupsFrameTypes(category: Category): boolean {
+  return Boolean(category.frameTypes) && isFrameCategory(category.id);
+}
+
 export function listingProducts(category: Category, products: Product[]): Product[] {
-  if (!category.frameTypes || !isFrameCategory(category.id)) return products;
+  if (!groupsFrameTypes(category)) return products;
   const types = membershipsOf(category.id);
   const views = viewCounts();
   const groups = new Map<string, TypeGroup>();

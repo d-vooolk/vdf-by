@@ -297,12 +297,12 @@ function money(value: number, currency: string): string {
 }
 
 function buildMessage(
-  id: number,
+  number: string,
   order: ValidatedOrder,
   referer: string,
 ): string {
   const lines = [
-    `<b>🚗 Заказ №${id} с сайта</b>`,
+    `<b>🚗 Заказ №${number} с сайта</b>`,
     "",
     ...order.items.map(
       (item) =>
@@ -423,6 +423,7 @@ export async function POST(request: Request) {
   const source = normalizeSource((await cookies()).get(SOURCE_COOKIE)?.value);
 
   let id: number;
+  let number: string;
   try {
     if (staffBuyer) order.notes.unshift("внутренняя покупка сотрудника — цены оптовые");
     else if (wholesaleBuyer) {
@@ -452,6 +453,7 @@ export async function POST(request: Request) {
       staff: staffBuyer,
     });
     id = created.id;
+    number = created.number;
     revalidateStockMoves(created.moved.map((move) => move.productId));
   } catch (dbError) {
     console.error("[order] не удалось записать заказ:", dbError);
@@ -461,18 +463,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const sent = staffBuyer ? null : await sendTelegram(buildMessage(id, order, referer));
+  const sent = staffBuyer ? null : await sendTelegram(buildMessage(number, order, referer));
   if (sent?.ok) {
     markTelegramSent(id);
   } else if (sent) {
     // Заказ уже в базе и виден в админке — это не повод отвечать ошибкой.
-    console.error(`[order] Telegram не принял заказ №${id}: ${sent.reason}`);
+    console.error(`[order] Telegram не принял заказ №${number}: ${sent.reason}`);
   }
 
   console.log(
-    `[order] №${id} · ${order.phone} · ${order.items.length} поз. · ` +
+    `[order] №${number} · ${order.phone} · ${order.items.length} поз. · ` +
       `${order.total} ${order.currency} · telegram:${sent ? (sent.ok ? "да" : "нет") : "сотрудник"}`,
   );
 
-  return Response.json({ ok: true, id, total: order.total });
+  return Response.json({ ok: true, id, number, total: order.total });
 }

@@ -201,7 +201,7 @@ export async function notifyOrderReadyAction(orderId: number): Promise<FormState
       phone,
       renderTemplate(getSmsSettings().readyTemplate, {
         name: order.name.split(" ")[0] || order.name,
-        number: String(order.id),
+        number: order.number,
         siteName: getSite().name,
       }),
     );

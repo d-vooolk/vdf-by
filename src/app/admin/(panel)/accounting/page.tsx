@@ -274,7 +274,7 @@ function IncomeSource({ row, price }: { row: CashIncome; price: (value: number) 
     return (
       <>
         <Link href={`/admin/orders/${row.payment.orderId}/`} className="text-brand-700 underline">
-          Заказ №{row.payment.orderId}
+          Заказ №{row.payment.orderNumber ?? row.payment.orderId}
         </Link>{" "}
         <span className="text-brand-900">— {row.payment.employeeName}</span>
         {row.payment.remaining > 0 && (
@@ -287,7 +287,7 @@ function IncomeSource({ row, price }: { row: CashIncome; price: (value: number) 
     return (
       <>
         <Link href={`/admin/orders/${row.order.orderId}/`} className="text-brand-700 underline">
-          Заказ №{row.order.orderId}
+          Заказ №{row.order.orderNumber}
         </Link>{" "}
         <span className="text-brand-900">— {row.order.name || row.order.phone}</span>
         <span className="block text-xs text-brand-400">
@@ -339,7 +339,7 @@ function RsTab({
                 <td className={`tnum whitespace-nowrap ${TD} text-brand-500`}>{formatDay(row.date)}</td>
                 <td className={`tnum whitespace-nowrap ${TD}`}>
                   <Link href={`/admin/orders/${row.orderId}/`} className="text-brand-700 underline">
-                    №{row.orderId}
+                    №{row.orderNumber}
                   </Link>
                 </td>
                 <td className={`whitespace-nowrap ${TD} text-brand-900`}>{row.name}</td>

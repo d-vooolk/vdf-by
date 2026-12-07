@@ -58,7 +58,7 @@ export default async function AccountOrdersPage() {
             <li key={order.id} className="card p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold text-brand-900">
-                  Заказ №{order.id}{" "}
+                  Заказ №{order.number}{" "}
                   <span className="text-sm font-normal text-brand-400">от {date(order.createdAt)}</span>
                 </p>
                 <p className="text-sm">

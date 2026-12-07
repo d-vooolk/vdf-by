@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CarProducts } from "@/components/CarProducts";
 import { SearchIcon } from "@/components/icons";
 import { groupByCategory } from "@/lib/cars";
+import { frameCategoriesFirst } from "@/lib/frame-category";
 import {
   categoryTrail,
   categoryUrl,
@@ -69,7 +70,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
   const showAll = params.vse === "1" || strong.length === 0;
   const found = showAll ? all : strong;
   const hidden = all.length - found.length;
-  const groups = groupByCategory(found).map((group) => ({
+  const groups = frameCategoriesFirst(groupByCategory(found), (group) => group.category.id).map((group) => ({
     ...group,
     total: group.products.length,
     products: group.products.slice(0, GROUP_LIMIT),

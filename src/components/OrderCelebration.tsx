@@ -35,13 +35,11 @@ function useCountUp(amount: number): number {
 }
 
 export function OrderCelebration({
-  orderId,
   total,
   currencySymbol,
   title = "Заказ принят",
   onDone,
 }: {
-  orderId: number | null;
   total: number;
   currencySymbol: string;
   title?: string;
@@ -92,7 +90,7 @@ export function OrderCelebration({
         <p className={styles.label}>{title}</p>
         {total > 0 && <p className={styles.amount}>{formatPrice(Math.round(shown), currencySymbol)}</p>}
         <p className={styles.caption}>
-          {orderId ? `Заказ № ${orderId} · ` : ""}менеджер скоро перезвонит
+          Менеджер скоро перезвонит
         </p>
       </div>
     </div>,

@@ -3,6 +3,7 @@ import { getDb } from "./db";
 
 export interface CrmPayment {
   orderId: number;
+  orderNumber: string | null;
   employeeName: string;
   amount: number;
   paidAt: number;
@@ -18,7 +19,7 @@ export interface CrmCancellation {
 }
 
 export interface CrmStates {
-  paid: CrmPayment[];
+  paid: Array<Omit<CrmPayment, "orderNumber">>;
   cancelled: CrmCancellation[];
 }
 
@@ -70,6 +71,7 @@ export interface LedgerEntryUpdate {
 
 export interface OrderCashIncome {
   orderId: number;
+  orderNumber: string;
   name: string;
   phone: string;
   wholesale: boolean;
@@ -89,6 +91,7 @@ export interface CashMonth {
 
 export interface RsIncome {
   orderId: number;
+  orderNumber: string;
   date: number;
   name: string;
   phone: string;
@@ -157,7 +160,8 @@ export function crmPullState(): CrmPullState | null {
 }
 
 const PAYMENT_COLUMNS = `
-  order_id AS orderId, employee_name AS employeeName, amount, paid_at AS paidAt, person, remaining`;
+  order_id AS orderId, (SELECT number FROM orders WHERE orders.id = order_id) AS orderNumber,
+  employee_name AS employeeName, amount, paid_at AS paidAt, person, remaining`;
 
 const MONEY_JOINS = `
   LEFT JOIN (SELECT order_id, MAX(remaining) AS remaining FROM crm_payments GROUP BY order_id) p
@@ -240,10 +244,10 @@ export function cashMonth(year: number, month: number): CashMonth {
     .all(from, to) as LedgerEntry[];
   const orders = db
     .prepare(
-      `SELECT id, done_at, name, phone, total, wholesale FROM ${CASH_ORDERS}
+      `SELECT id, number, done_at, name, phone, total, wholesale FROM ${CASH_ORDERS}
          AND done_at >= ? AND done_at < ? ORDER BY done_at DESC, id DESC`,
     )
-    .all(from, to) as Array<{ id: number; done_at: number; name: string; phone: string; total: number; wholesale: number }>;
+    .all(from, to) as Array<{ id: number; number: string; done_at: number; name: string; phone: string; total: number; wholesale: number }>;
   const income: CashIncome[] = [
     ...payments.map((payment, index): CashIncome => ({
       source: "crm",
@@ -257,7 +261,7 @@ export function cashMonth(year: number, month: number): CashMonth {
       key: `order-${order.id}`,
       date: order.done_at,
       amount: order.total,
-      order: { orderId: order.id, name: order.name, phone: order.phone, wholesale: order.wholesale === 1 },
+      order: { orderId: order.id, orderNumber: order.number, name: order.name, phone: order.phone, wholesale: order.wholesale === 1 },
     })),
     ...entries
       .filter((entry) => entry.kind === "in")
@@ -271,12 +275,13 @@ export function rsMonth(year: number, month: number): RsIncome[] {
   const [from, to] = monthRange(year, month);
   const rows = getDb()
     .prepare(
-      `SELECT id, rs_at, name, phone, total, staff FROM orders
+      `SELECT id, number, rs_at, name, phone, total, staff FROM orders
        WHERE rs_at >= ? AND rs_at < ? AND status != 'cancelled' ORDER BY rs_at DESC, id DESC`,
     )
-    .all(from, to) as Array<{ id: number; rs_at: number; name: string; phone: string; total: number; staff: number }>;
+    .all(from, to) as Array<{ id: number; number: string; rs_at: number; name: string; phone: string; total: number; staff: number }>;
   return rows.map((row) => ({
     orderId: row.id,
+    orderNumber: row.number,
     date: row.rs_at,
     name: row.name,
     phone: row.phone,

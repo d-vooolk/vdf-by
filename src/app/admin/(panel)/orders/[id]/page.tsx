@@ -21,7 +21,8 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps) {
   const { id } = await params;
-  return { title: `Заказ №${id}` };
+  const order = getOrder(Number(id));
+  return { title: `Заказ №${order?.number ?? id}` };
 }
 
 export default async function OrderPage({ params }: PageProps) {
@@ -40,7 +41,7 @@ export default async function OrderPage({ params }: PageProps) {
       <div className="flex flex-wrap items-center gap-3">
         <ListBackLink fallback="/admin/orders/">← К заказам</ListBackLink>
         <h1 className="text-xl font-semibold text-brand-900">
-          Заказ №{order.id}
+          Заказ №{order.number}
         </h1>
         <span className="text-sm text-brand-400">
           {new Date(order.createdAt).toLocaleString("ru-RU")}

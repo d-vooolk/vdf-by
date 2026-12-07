@@ -13,6 +13,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { uniqueOrderNumber } from "./order-number.mjs";
 
 export const MIGRATIONS = [
   /* 1 — исходная схема */ `
@@ -871,6 +872,7 @@ export const MIGRATIONS = [
     ALTER TABLE orders ADD COLUMN source TEXT;
   `,
   trackOutOfStockSince,
+  addOrderNumbers,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;
@@ -1076,6 +1078,15 @@ function trackOutOfStockSince(db) {
   for (const product of db.prepare("SELECT id, updated_at FROM products WHERE in_stock = 0").all()) {
     write.run(lastSale.get(product.id) ?? product.updated_at, product.id);
   }
+}
+
+function addOrderNumbers(db) {
+  db.exec("ALTER TABLE orders ADD COLUMN number TEXT");
+  const write = db.prepare("UPDATE orders SET number = ? WHERE id = ?");
+  for (const order of db.prepare("SELECT id FROM orders ORDER BY id").all()) {
+    write.run(uniqueOrderNumber(db), order.id);
+  }
+  db.exec("CREATE UNIQUE INDEX orders_by_number ON orders(number)");
 }
 
 /**

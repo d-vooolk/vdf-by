@@ -24,6 +24,7 @@ const BOARD_DONE_LIMIT = 60;
 function boardOrder(order: Order): BoardOrder {
   return {
     id: order.id,
+    number: order.number,
     status: order.status,
     name: order.name,
     phone: order.phone,
@@ -157,8 +158,8 @@ export default async function OrdersPage({ searchParams }: PageProps) {
             prefetch={false}
             className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 pr-4"
           >
-            <span className="tnum w-12 shrink-0 text-xs text-brand-300">
-              №{order.id}
+            <span className="tnum w-16 shrink-0 text-xs text-brand-300">
+              №{order.number}
             </span>
             {!(staff && order.status === "new") && <OrderStatusBadge status={order.status} />}
 

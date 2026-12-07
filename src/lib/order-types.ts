@@ -58,6 +58,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number;
+  number: string;
   createdAt: number;
   status: OrderStatus;
   name: string;

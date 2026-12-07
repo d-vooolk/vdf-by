@@ -13,6 +13,9 @@ import { getProductRaw } from "./product-store";
 const FRAME_SET_TITLE = "Комплект переходных рамок";
 const MAX_LOGOS = 2;
 const CARS_TEXT_LIMIT = 120;
+const PRINTER_DOTS_PER_MM = 8;
+const MIN_DOTS_PER_MODULE = 3;
+const QR_QUIET_MODULES = 1;
 
 export interface LabelData {
   title: string;
@@ -113,7 +116,7 @@ export function productLabel(id: string): LabelData | null {
     cars: "",
     logos: markLogos(productCarRows(product.id)),
     sku: product.sku ?? "",
-    link: `${siteRoot()}/product/${product.slug}/`,
+    link: product.sku ? `${siteRoot()}/q/${encodeURIComponent(product.sku)}/` : `${siteRoot()}/product/${product.slug}/`,
   };
 }
 
@@ -172,12 +175,11 @@ body { font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: ex
 .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5mm; }
 .sku { min-width: 0; font-size: 2.3mm; line-height: 1.2; }
 .sku b { display: block; font-size: 2.9mm; overflow-wrap: anywhere; }
-.qr { width: 15mm; height: 15mm; flex: none; }
-.qr svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; }
+.qr { flex: none; }
+.qr svg { display: block; shape-rendering: crispEdges; }
 .site { font-size: 2.4mm; font-weight: 700; text-align: center; letter-spacing: 0.1mm; }
 .with-cars .logo { height: 3.2mm; margin-bottom: 0.4mm; }
 .with-cars .title { font-size: 2.5mm; -webkit-line-clamp: 2; }
-.with-cars .qr { width: 12mm; height: 12mm; }
 .with-cars .site { font-size: 2.1mm; }
 .with-marks .logo { height: 3.4mm; margin-bottom: 0.4mm; }
 .with-marks .title { font-size: 2.4mm; -webkit-line-clamp: 3; }
@@ -240,13 +242,29 @@ export function renderBigTextHtml(text: string): string {
 </html>`;
 }
 
+function qrSvg(link: string, maxSideMm: number): string {
+  const { modules } = QRCode.create(link, { errorCorrectionLevel: "M" });
+  const side = modules.size + QR_QUIET_MODULES * 2;
+  const dotsPerModule = Math.max(MIN_DOTS_PER_MODULE, Math.floor((maxSideMm * PRINTER_DOTS_PER_MM) / side));
+  const sideMm = (side * dotsPerModule) / PRINTER_DOTS_PER_MM;
+  const runs: string[] = [];
+  for (let row = 0; row < modules.size; row += 1) {
+    let start = -1;
+    for (let column = 0; column <= modules.size; column += 1) {
+      const dark = column < modules.size && modules.get(row, column);
+      if (dark && start < 0) start = column;
+      if (!dark && start >= 0) {
+        const width = column - start;
+        runs.push(`M${start + QR_QUIET_MODULES} ${row + QR_QUIET_MODULES}h${width}v1h-${width}z`);
+        start = -1;
+      }
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="${sideMm}mm" height="${sideMm}mm"><rect width="${side}" height="${side}" fill="#fff"/><path fill="#000" d="${runs.join("")}"/></svg>`;
+}
+
 export async function renderLabelHtml(label: LabelData): Promise<string> {
-  const qr = await QRCode.toString(label.link, {
-    type: "svg",
-    margin: 0,
-    errorCorrectionLevel: "M",
-    color: { dark: "#000000", light: "#ffffff" },
-  });
+  const qr = qrSvg(label.link, label.cars ? 12 : 15);
   const host = new URL(siteRoot()).host;
   const sku = label.sku
     ? `<div class="sku">Артикул<b>${escapeHtml(label.sku)}</b></div>`

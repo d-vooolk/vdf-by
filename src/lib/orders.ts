@@ -7,6 +7,7 @@ import {
   type OrderStatus,
 } from "./order-types";
 import { orderLineFromCatalog } from "./order-catalog";
+import { normalizeOrderNumber, uniqueOrderNumber } from "./order-number.mjs";
 import { describeShortage, stockShortages } from "./prices";
 import { returnToStock, takeFromStock, type StockMove } from "./stock-store";
 import { variantKey } from "./variant";
@@ -27,6 +28,7 @@ export type { Order, OrderItem, OrderStatus };
 
 interface OrderRow {
   id: number;
+  number: string;
   created_at: number;
   status: string;
   name: string;
@@ -62,6 +64,7 @@ interface OrderRow {
 function toOrder(row: OrderRow): Order {
   return {
     id: row.id,
+    number: row.number,
     createdAt: row.created_at,
     status: isOrderStatus(row.status) ? row.status : "new",
     name: row.name,
@@ -95,7 +98,7 @@ function toOrder(row: OrderRow): Order {
   };
 }
 
-const COLUMNS = `id, created_at, status, name, phone, phone_digits, email, consent_at, comment,
+const COLUMNS = `id, number, created_at, status, name, phone, phone_digits, email, consent_at, comment,
   delivery_id, delivery_name, address, delivery_cost, subtotal, total, total_manual,
   currency, items, notes, ip, referer, telegram_sent, admin_note, staff,
   wholesale, wholesale_tier, edited_at, review_sms_at, ready_sms_at, rs_at, done_at`;
@@ -136,21 +139,23 @@ export interface NewOrder {
  * Вызывается до отправки в Telegram — специально: если мессенджер недоступен,
  * заказ уже лежит в базе и виден в админке, а не потерян.
  */
-export function createOrder(order: NewOrder): { id: number; moved: StockMove[] } {
+export function createOrder(order: NewOrder): { id: number; number: string; moved: StockMove[] } {
   const db = getDb();
   return db.transaction(() => {
+  const number = uniqueOrderNumber(db);
   const result = db
     .prepare(
       `INSERT INTO orders
-         (created_at, status, name, phone, phone_digits, email, consent_at, comment,
+         (number, created_at, status, name, phone, phone_digits, email, consent_at, comment,
           delivery_id, delivery_name, address, delivery_cost,
           subtotal, total, currency, items, notes, ip, referer, source, customer_id, seller_id, wholesale, wholesale_tier, staff)
        VALUES
-         (@createdAt, 'new', @name, @phone, @phoneDigits, @email, @consentAt, @comment,
+         (@number, @createdAt, 'new', @name, @phone, @phoneDigits, @email, @consentAt, @comment,
           @deliveryId, @deliveryName, @address, @deliveryCost,
           @subtotal, @total, @currency, @items, @notes, @ip, @referer, @source, @customerId, @sellerId, @wholesale, @wholesaleTier, @staff)`,
     )
     .run({
+      number,
       createdAt: Date.now(),
       name: order.name,
       phone: order.phone,
@@ -180,7 +185,7 @@ export function createOrder(order: NewOrder): { id: number; moved: StockMove[] }
   const id = Number(result.lastInsertRowid);
   const moved = takeFromStock(orderedQuantities(order.items));
   db.prepare("UPDATE orders SET stock_moves = ? WHERE id = ?").run(JSON.stringify(moved), id);
-  return { id, moved };
+  return { id, number, moved };
   })();
 }
 
@@ -223,13 +228,17 @@ export function listOrders(filter: {
     // По телефону ищем по цифрам: человек может ввести его с любыми скобками
     // и дефисами, а в phone_digits они уже убраны.
     const digits = query.replace(/\D/g, "");
-    if (digits.length >= 3) {
+    const number = normalizeOrderNumber(query);
+    if (/^\d{4}[А-Я]{2}$/.test(number)) {
+      where.push("number = @number");
+      params.number = number;
+    } else if (digits.length >= 3) {
       where.push("(phone_digits LIKE @digits OR name LIKE @text)");
       params.digits = `%${digits}%`;
     } else {
       where.push("(name LIKE @text OR address LIKE @text)");
     }
-    params.text = `%${query}%`;
+    if (!params.number) params.text = `%${query}%`;
   }
 
   const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";

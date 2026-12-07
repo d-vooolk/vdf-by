@@ -123,7 +123,7 @@ export function CartCheckout({
     {},
   );
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
-  const [celebration, setCelebration] = useState<{ id: number | null; total: number } | null>(null);
+  const [celebration, setCelebration] = useState<{ total: number } | null>(null);
   const [failure, setFailure] = useState("");
   const [priceChanges, setPriceChanges] = useState<
     Array<{ title: string; from: number; to: number }>
@@ -329,7 +329,7 @@ export function CartCheckout({
       });
 
       router.prefetch("/order/success/");
-      setCelebration({ id: accepted?.id ?? null, total });
+      setCelebration({ total });
     } catch (error) {
       // Заказ не потерян: ниже показываем готовый текст, который можно
       // переслать в Telegram или продиктовать по телефону.
@@ -387,7 +387,6 @@ export function CartCheckout({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
       {celebration && (
         <OrderCelebration
-          orderId={celebration.id}
           total={celebration.total}
           currencySymbol={currencySymbol}
           onDone={() => {

@@ -96,7 +96,7 @@ export function QuickOrder({
     "idle",
   );
   const [failure, setFailure] = useState("");
-  const [celebration, setCelebration] = useState<{ id: number | null; total: number } | null>(null);
+  const [celebration, setCelebration] = useState<{ total: number } | null>(null);
   const signedIn = useAccount((state) => state.status === "customer");
   const customer = useAccount((state) => state.customer);
   const loadAccount = useAccount((state) => state.load);
@@ -217,7 +217,7 @@ export function QuickOrder({
       });
 
       setStatus("done");
-      setCelebration({ id: accepted?.id ?? null, total: subtotal + deliveryCost });
+      setCelebration({ total: subtotal + deliveryCost });
     } catch (error) {
       setStatus("failed");
       setFailure(
@@ -256,7 +256,6 @@ export function QuickOrder({
     <>
       {celebration && (
         <OrderCelebration
-          orderId={celebration.id}
           total={celebration.total}
           currencySymbol={currencySymbol}
           title="Заявка принята"
@@ -542,7 +541,7 @@ function StaffOrder({
   disabled,
 }: StaffOrderProps) {
   const [step, setStep] = useState<"idle" | "confirm" | "sending" | "done" | "failed">("idle");
-  const [orderId, setOrderId] = useState<number | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [failure, setFailure] = useState("");
 
   const send = async () => {
@@ -579,11 +578,11 @@ function StaffOrder({
         }),
       });
       const body = (await response.json().catch(() => null)) as {
-        id?: number;
+        number?: string;
         error?: string;
       } | null;
       if (!response.ok) throw new Error(body?.error ?? `сервер ответил ${response.status}`);
-      setOrderId(body?.id ?? null);
+      setOrderNumber(body?.number ?? null);
       setStep("done");
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "не удалось отправить");
@@ -596,7 +595,7 @@ function StaffOrder({
       <div className="flex items-center gap-3 rounded-card bg-green-50 p-3">
         <CheckIcon className="h-5 w-5 shrink-0 text-green-600" />
         <p className="flex-1 text-sm text-green-900">
-          Покупка{orderId ? ` №${orderId}` : ""} оформлена: {qty} шт.
+          Покупка{orderNumber ? ` №${orderNumber}` : ""} оформлена: {qty} шт.
         </p>
         <button
           type="button"

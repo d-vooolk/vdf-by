@@ -12,6 +12,7 @@ import { allowsOrderStatus, ORDER_STATUSES, type OrderStatus } from "@/lib/order
 
 export interface BoardOrder {
   id: number;
+  number: string;
   status: OrderStatus;
   name: string;
   phone: string;
@@ -228,7 +229,7 @@ export function OrderBoard({
         snapshot();
         setOrders(previous);
         setClosedTotals(previousClosed);
-        setError(`Заказ №${order.id}: ${result.problems.join("; ")}`);
+        setError(`Заказ №${order.number}: ${result.problems.join("; ")}`);
         return;
       }
       if (status === "ready" && !order.readySmsSent) {
@@ -535,7 +536,7 @@ export function OrderBoard({
           className="fixed inset-x-3 bottom-20 z-[90] mx-auto max-w-md animate-[board-toast-in_260ms_cubic-bezier(0.2,0.8,0.2,1)] rounded-card border border-brand-200 bg-white p-4 shadow-2xl lg:bottom-6"
         >
           <p className="text-sm font-medium text-brand-900">
-            Заказ №{smsOrder.id} готов к выдаче. Отправить {smsOrder.name ? `${smsOrder.name} ` : ""}SMS о готовности?
+            Заказ №{smsOrder.number} готов к выдаче. Отправить {smsOrder.name ? `${smsOrder.name} ` : ""}SMS о готовности?
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -590,7 +591,7 @@ function BoardCardBody({ order, currencySymbol }: { order: BoardOrder; currencyS
   return (
     <>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="tnum text-xs text-brand-400">№{order.id}</span>
+        <span className="tnum text-xs text-brand-400">№{order.number}</span>
         <span className="tnum text-sm font-semibold text-brand-900">
           {formatPrice(order.total, currencySymbol)}
         </span>

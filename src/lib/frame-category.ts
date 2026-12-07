@@ -20,3 +20,9 @@ export function frameCategories(): FrameCategory[] {
 export function isFrameCategory(categoryId: string): boolean {
   return frameCategories().some((category) => category.id === categoryId);
 }
+
+export function frameCategoriesFirst<T>(items: T[], categoryIdOf: (item: T) => string | undefined): T[] {
+  const frames = new Set(frameCategories().map((category) => category.id));
+  const inFrames = (item: T) => frames.has(categoryIdOf(item) ?? "");
+  return [...items.filter(inFrames), ...items.filter((item) => !inFrames(item))];
+}

@@ -16,7 +16,8 @@ import { ProductListing } from "@/components/ProductListing";
 import { carsRoot, type FitMark } from "@/lib/car-types";
 import { pickerMarks } from "@/lib/car-picker";
 import { getCarTree } from "@/lib/cars";
-import { listingProducts } from "@/lib/frame-listing";
+import { groupsFrameTypes, listingProducts } from "@/lib/frame-listing";
+import { recentProductViews } from "@/lib/product-views";
 import Link from "next/link";
 
 import {
@@ -202,7 +203,11 @@ export function CategoryView({
     ? getProductsInCollection(category, collection)
     : listingProducts(category, getProductsInCategory(category.id));
   const marks = category.carFitment && !collection ? getCarTree(category.id) : [];
-  const shown = listingPage(products, listing);
+  const shown = listingPage(
+    products,
+    listing,
+    !collection && groupsFrameTypes(category) ? undefined : recentProductViews(),
+  );
   const excerpt = collection ? collection.excerpt : category.excerpt;
   const description = collection ? collection.description : category.description;
   const workshop = workshopLinkFor(category);
