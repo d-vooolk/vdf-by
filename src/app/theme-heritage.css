@@ -151,6 +151,11 @@
   border-radius: var(--k-field-radius);
 }
 
+/* Многострочное поле «таблеткой» превращается в овал — скругление как у карточек */
+:root:has(.theme-heritage) textarea.field {
+  border-radius: var(--k-control-radius);
+}
+
 :root:has(.theme-heritage) :is(.bg-accent-300, .bg-accent-400, .bg-accent-500) {
   color: var(--k-cta-ink);
 }

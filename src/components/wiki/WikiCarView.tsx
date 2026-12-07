@@ -33,8 +33,8 @@ export function WikiCarView({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [photo, setPhoto] = useState<"loading" | "ready" | "error">("loading");
-  // Режим редактирования: видны все разделы, при просмотре — только заполненные
-  const [editMode, setEditMode] = useState(false);
+  // Человек дописывает информацию: видны все разделы CRM, при просмотре — только заполненные
+  const [composing, setComposing] = useState(false);
 
   const load = useCallback(
     () =>
@@ -67,16 +67,24 @@ export function WikiCarView({
     Boolean(textOf(id).trim()) || mediaOf(id).length > 0 || productsOf(id).length > 0;
   const proposalOf = (id: string | null) => proposals.find((p) => (p.sectionId ?? null) === id) ?? null;
 
-  const current = tabs.find((tab) => tab.id === sectionId) ?? tabs[0];
-  // При просмотре пустые разделы скрыты — как в CRM. Виден открытый сейчас и тот, где есть своё
-  // предложение; в режиме редактирования — все, чтобы дописать в пустой
-  const visibleTabs = editMode || editing
-    ? tabs
-    : tabs.filter((tab) => tab.id === null || tab.id === current.id || filled(tab.id) || proposalOf(tab.id));
-  const hasHidden = visibleTabs.length < tabs.length;
+  // Просмотр — только разделы с информацией (и со своим предложением). Дописывает — все,
+  // как в CRM: заполненные зелёные и первыми, пустые красные в конце
+  const viewTabs = tabs.filter((tab) => filled(tab.id) || proposalOf(tab.id));
+  const allTabs = [...tabs.filter((tab) => filled(tab.id)), ...tabs.filter((tab) => !filled(tab.id))];
+  const visibleTabs = composing ? allTabs : viewTabs;
+  const current = visibleTabs.find((tab) => tab.id === sectionId) ?? visibleTabs[0] ?? tabs[0];
+  const isEmptyCar = viewTabs.length === 0;
   const openSection = (id: string | null) => {
-    setEditing(false);
+    setEditing(composing);
     onSection(id);
+  };
+  const startComposing = () => {
+    setComposing(true);
+    setEditing(false);
+  };
+  const stopComposing = () => {
+    setComposing(false);
+    setEditing(false);
   };
   const text = textOf(current.id);
   const media = mediaOf(current.id);
@@ -105,44 +113,35 @@ export function WikiCarView({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-1 border-b border-brand-100 pb-2">
-          {visibleTabs.map((tab) => {
-            const active = tab.id === current.id;
-            const own = proposalOf(tab.id);
-            return (
-              <button
-                key={tab.id ?? GENERAL}
-                type="button"
-                onClick={() => openSection(tab.id)}
-                className={`flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm font-medium transition-colors ${
-                  active ? "bg-brand-100 text-brand-900" : "text-brand-500 hover:bg-brand-50 hover:text-brand-800"
-                }`}
-              >
-                {tab.name}
-                {own ? (
-                  <span
-                    className={`h-2 w-2 rounded-full ${own.status === "CHANGES_REQUESTED" ? "bg-amber-500" : "bg-sky-500"}`}
-                  />
-                ) : (
-                  !filled(tab.id) && <span className="h-1.5 w-1.5 rounded-full bg-brand-200" />
-                )}
-              </button>
-            );
-          })}
-          {!loading && !editing && (editMode || hasHidden) && (
-            <button
-              type="button"
-              onClick={() => setEditMode((on) => !on)}
-              aria-pressed={editMode}
-              className={`ml-auto flex items-center gap-1 rounded-control px-3 py-1.5 text-sm font-medium transition-colors ${
-                editMode ? "bg-brand-900 text-white" : "text-brand-400 hover:bg-brand-50 hover:text-brand-800"
-              }`}
-            >
-              <PencilIcon className="h-4 w-4" />
-              {editMode ? "Готово" : "Редактирование"}
-            </button>
-          )}
-        </div>
+        {composing && !editing && (
+          <p className="mt-4 text-sm font-medium text-brand-700">Выберите раздел, в который хотите дописать информацию</p>
+        )}
+        {visibleTabs.length > 0 && (
+          <div className={`flex flex-wrap gap-1 border-b border-brand-100 pb-2 ${composing && !editing ? "mt-2" : "mt-4"}`}>
+            {visibleTabs.map((tab) => {
+              const active = (!composing || editing) && tab.id === current.id;
+              const own = proposalOf(tab.id);
+              const tone = !composing ? "" : filled(tab.id) ? "text-green-700" : "text-red-600";
+              return (
+                <button
+                  key={tab.id ?? GENERAL}
+                  type="button"
+                  onClick={() => openSection(tab.id)}
+                  className={`flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active ? "bg-brand-100" : "hover:bg-brand-50"
+                  } ${tone || (active ? "text-brand-900" : "text-brand-500 hover:text-brand-800")}`}
+                >
+                  {tab.name}
+                  {own && (
+                    <span
+                      className={`h-2 w-2 rounded-full ${own.status === "CHANGES_REQUESTED" ? "bg-amber-500" : "bg-sky-500"}`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-12">
@@ -153,7 +152,9 @@ export function WikiCarView({
             <AlertIcon className="h-4 w-4" />
             {error}
           </p>
-        ) : (
+        ) : isEmptyCar && !composing ? (
+          <p className="pt-5 text-sm text-brand-400">По этому автомобилю пока нет информации.</p>
+        ) : composing && !editing ? null : (
           <div className="space-y-5 pt-5">
             {text.trim() ? (
               <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-brand-800">{text}</div>
@@ -207,7 +208,14 @@ export function WikiCarView({
         <div className="card space-y-3 border-amber-200 p-4">
           <p className="font-semibold text-brand-900">Нужно доработать</p>
           <ReviewNotes notes={proposal.reviewNotes} />
-          <button type="button" onClick={() => setEditing(true)} className="btn-primary">
+          <button
+            type="button"
+            onClick={() => {
+              setComposing(true);
+              setEditing(true);
+            }}
+            className="btn-primary"
+          >
             <PencilIcon className="h-4 w-4" />
             Исправить
           </button>
@@ -222,14 +230,34 @@ export function WikiCarView({
           sectionName={current.name}
           proposal={proposal}
           onChanged={refresh}
-          onClose={() => setEditing(false)}
+          onClose={stopComposing}
         />
       )}
 
-      {!loading && !error && !editing && canEdit && proposal?.status !== "CHANGES_REQUESTED" && (
-        <button type="button" onClick={() => setEditing(true)} className="btn-primary w-full sm:w-auto">
-          {proposal ? <PencilIcon className="h-4 w-4" /> : <PlusIcon className="h-4 w-4" />}
-          {proposal ? "Продолжить черновик" : "Добавить информацию по автомобилю"}
+      {!loading && !error && composing && !editing && (
+        <button type="button" onClick={stopComposing} className="btn-ghost w-full sm:w-auto">
+          Отмена
+        </button>
+      )}
+
+      {!loading && !error && !composing && proposal && canEdit && proposal.status !== "CHANGES_REQUESTED" && (
+        <button
+          type="button"
+          onClick={() => {
+            setComposing(true);
+            setEditing(true);
+          }}
+          className="btn-secondary w-full sm:w-auto"
+        >
+          <PencilIcon className="h-4 w-4" />
+          Продолжить черновик «{current.name}»
+        </button>
+      )}
+
+      {!loading && !error && !composing && (
+        <button type="button" onClick={startComposing} className="btn-primary w-full sm:w-auto">
+          <PlusIcon className="h-4 w-4" />
+          Добавить информацию по автомобилю
         </button>
       )}
     </section>

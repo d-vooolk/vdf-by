@@ -76,6 +76,25 @@ export interface CatalogItem {
   title: string;
   url: string;
   image: string | null;
+  inStock?: boolean;
+  category?: string;
+  /** Машина переходной рамки — в списке рамок одного типа */
+  car?: string;
+}
+
+/** Раздел каталога магазина; frameTypes — переходные рамки, товары разложены по типам */
+export interface CatalogCategory {
+  id: string;
+  name: string;
+  parentId: string | null;
+  count: number;
+  frameTypes: boolean;
+}
+
+export interface CatalogFrameType {
+  type: string;
+  count: number;
+  marks: string[];
 }
 
 export interface CarOption {

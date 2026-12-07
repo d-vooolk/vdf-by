@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   AlertIcon,
   CloseIcon,
-  PlusIcon,
-  SearchIcon,
   SendIcon,
   SparkIcon,
   SpinnerIcon,
@@ -17,6 +15,7 @@ import {
 
 import { errorText, uploadFile, wikiRequest } from "./api";
 import { ReviewNotes } from "./ReviewNotes";
+import { WikiCatalogPicker } from "./WikiCatalogPicker";
 import { WikiMediaGrid } from "./WikiMediaGrid";
 import type { CatalogItem, WikiCarKey, WikiProposal } from "./types";
 
@@ -58,27 +57,10 @@ export function WikiProposalEditor({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uploads, setUploads] = useState<Upload[]>([]);
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; items: CatalogItem[] }>({ query: "", items: [] });
   const fileInput = useRef<HTMLInputElement>(null);
 
   const dirty = text !== savedText;
   const hasContent = Boolean(text.trim()) || Boolean(proposal?.media.length) || Boolean(proposal?.products.length);
-
-  const needle = query.trim();
-  const searchable = needle.length >= 2;
-  const results = searchable && found.query === needle ? found.items : [];
-  const searching = searchable && found.query !== needle;
-
-  useEffect(() => {
-    if (!searchable) return;
-    const timer = setTimeout(() => {
-      wikiRequest<{ items: CatalogItem[] }>(`/catalog/?q=${encodeURIComponent(needle)}`)
-        .then((data) => setFound({ query: needle, items: data.items }))
-        .catch(() => setFound({ query: needle, items: [] }));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [needle, searchable]);
 
   const run = async (kind: typeof busy, action: () => Promise<void>) => {
     setBusy(kind);
@@ -200,7 +182,6 @@ export function WikiProposalEditor({
         method: "POST",
         body: JSON.stringify({ ...carKey, sectionId, productId: item.id }),
       });
-      setQuery("");
       await onChanged();
     });
 
@@ -234,11 +215,11 @@ export function WikiProposalEditor({
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
-          rows={8}
+          rows={5}
           maxLength={20000}
           disabled={busy === "polish"}
           placeholder="Как снимается фара, что важно при установке, какие нюансы у этой машины…"
-          className="field min-h-40 resize-y"
+          className="field min-h-28 resize-y"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -323,42 +304,7 @@ export function WikiProposalEditor({
             ))}
           </ul>
         )}
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-brand-300" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Найти товар: линзы, рамка, стекло…"
-            className="field pl-9"
-          />
-          {searching && <SpinnerIcon className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-brand-300" />}
-        </div>
-        {results.length > 0 && (
-          <ul className="max-h-72 space-y-1 overflow-y-auto rounded-control border border-brand-100 p-1">
-            {results.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  disabled={attached.has(item.id)}
-                  onClick={() => addProduct(item)}
-                  className="flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm hover:bg-brand-50 disabled:opacity-50"
-                >
-                  {item.image ? (
-                    <img src={item.image} alt="" className="photo-bed h-9 w-9 rounded-control object-contain" />
-                  ) : (
-                    <span className="photo-bed h-9 w-9 rounded-control" />
-                  )}
-                  <span className="flex-1 text-brand-800">{item.title}</span>
-                  {attached.has(item.id) ? (
-                    <span className="text-xs text-brand-400">добавлен</span>
-                  ) : (
-                    <PlusIcon className="h-4 w-4 text-brand-400" />
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <WikiCatalogPicker attached={attached} onPick={addProduct} />
       </div>
 
       {error && (
