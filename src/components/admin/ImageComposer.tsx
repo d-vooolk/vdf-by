@@ -15,6 +15,7 @@ import {
   UploadIcon,
 } from "@/components/icons";
 import { years, type CarGeneration, type CarModel } from "@/lib/car-types";
+import { browserReadableImage, IMAGE_ACCEPT } from "@/lib/image-accept";
 import type { Background, ComposerSettings } from "@/lib/composer";
 import { flagSvg, MARKETS, type Market } from "@/lib/market-flags.mjs";
 import { toSlug } from "@/lib/slug.mjs";
@@ -335,7 +336,7 @@ export function ImageComposer({
   const applyProduct = async (source: Blob) => {
     setError("");
     try {
-      const image = await shrink(source);
+      const image = await shrink(source instanceof File ? await browserReadableImage(source) : source);
       setOriginal(image);
       setCutout(null);
       setEarlierOriginals([]);
@@ -563,7 +564,7 @@ export function ImageComposer({
             <input
               ref={productFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
+              accept={IMAGE_ACCEPT}
               hidden
               onChange={(event) => {
                 chooseFile(event.target.files?.[0]);

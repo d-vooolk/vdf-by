@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { AlertIcon, CloseIcon, EraserIcon, PencilIcon, SpinnerIcon } from "@/components/icons";
+import { IMAGE_ACCEPT } from "@/lib/image-accept";
 import { runPool, sendWithProgress } from "@/lib/upload-client";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 
@@ -346,7 +347,7 @@ export function ImagePicker({
         <input
           ref={inputRef}
           type="file"
-          accept={`image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif${onVideos ? ",video/*,.mov,.m4v,.mkv,.avi,.3gp" : ""}`}
+          accept={`${IMAGE_ACCEPT}${onVideos ? ",video/*,.mov,.m4v,.mkv,.avi,.3gp" : ""}`}
           multiple={max > 1}
           hidden
           onChange={(event) => upload(event.target.files)}

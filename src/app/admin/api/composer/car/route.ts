@@ -13,6 +13,7 @@ import {
   type PhotoCredit,
   type PhotoOrigin,
 } from "@/lib/car-photos";
+import { heicToJpeg, isHeicUpload, looksLikeHeic } from "@/lib/heic";
 import { ACCEPTED } from "@/lib/image-pipeline.mjs";
 import { blurPlates } from "@/lib/ml";
 import { commonsFetch, commonsFile } from "@/lib/wikimedia";
@@ -77,11 +78,13 @@ async function fromUpload(form: FormData): Promise<Picked> {
   if (!(file instanceof File)) throw new Error("Файл не выбран");
   if (file.size > MAX_BYTES) throw new Error("Файл больше 20 МБ");
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ACCEPTED.has(extension)) throw new Error("Поддерживаются jpg, png, webp и avif");
+  const raw = Buffer.from(await file.arrayBuffer());
+  const heic = isHeicUpload(extension, file.type) || (!ACCEPTED.has(extension) && looksLikeHeic(raw));
+  if (!heic && !ACCEPTED.has(extension)) throw new Error("Поддерживаются jpg, png, webp, avif и heic");
 
   const sourceUrl = String(form.get("sourceUrl") ?? "").trim();
   return {
-    source: Buffer.from(await file.arrayBuffer()),
+    source: heic ? await heicToJpeg(raw) : raw,
     credit: {
       title: file.name,
       author: String(form.get("author") ?? "").trim(),

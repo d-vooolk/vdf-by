@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { BlurIcon, SpinnerIcon, UndoIcon, UploadIcon } from "@/components/icons";
+import { IMAGE_ACCEPT } from "@/lib/image-accept";
 
 import { RegionSelector, type Region } from "./RegionSelector";
 
@@ -205,7 +206,7 @@ export function ComposerCarPhoto({
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept={IMAGE_ACCEPT}
           hidden
           onChange={(event) => upload(event.target.files?.[0])}
         />

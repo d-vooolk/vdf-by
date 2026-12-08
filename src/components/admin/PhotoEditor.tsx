@@ -13,6 +13,7 @@ import {
   UndoIcon,
   UploadIcon,
 } from "@/components/icons";
+import { browserReadableImage, IMAGE_ACCEPT, isHeicFile } from "@/lib/image-accept";
 
 import { WatermarkEraser } from "./WatermarkEraser";
 
@@ -138,9 +139,9 @@ export function PhotoEditor({ initial, canAdd = false, onPlace, onCancel }: Phot
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  const open = (file: File | undefined) => {
+  const open = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/") && !isHeicFile(file)) {
       setError("Это не картинка");
       return;
     }
@@ -150,8 +151,13 @@ export function PhotoEditor({ initial, canAdd = false, onPlace, onCancel }: Phot
     }
     setError("");
     setSaved(null);
-    setName(baseName(file.name));
-    setHistory([{ image: file, kind: "source" }]);
+    try {
+      const image = await browserReadableImage(file);
+      setName(baseName(file.name));
+      setHistory([{ image, kind: "source" }]);
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
   };
 
   const push = (image: Blob, kind: StepKind = "edit") => {
@@ -223,7 +229,7 @@ export function PhotoEditor({ initial, canAdd = false, onPlace, onCancel }: Phot
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          open(event.dataTransfer.files[0]);
+          void open(event.dataTransfer.files[0]);
         }}
         className={`card flex flex-col items-center justify-center gap-3 border-2 border-dashed p-12 text-center ${
           dragging ? "border-brand-500 bg-brand-50" : "border-brand-200"
@@ -237,9 +243,9 @@ export function PhotoEditor({ initial, canAdd = false, onPlace, onCancel }: Phot
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/avif"
+          accept={IMAGE_ACCEPT}
           className="hidden"
-          onChange={(event) => open(event.target.files?.[0])}
+          onChange={(event) => void open(event.target.files?.[0])}
         />
         {error && <p className="text-sm text-red-700">{error}</p>}
       </div>
