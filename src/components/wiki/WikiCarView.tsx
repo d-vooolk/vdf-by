@@ -113,7 +113,7 @@ export function WikiCarView({
   };
   const startComposing = () => {
     setComposing(true);
-    setEditing(false);
+    setEditing(true);
   };
   const stopComposing = () => {
     setComposing(false);
@@ -149,13 +149,13 @@ export function WikiCarView({
           </div>
         </div>
 
-        {composing && !editing && (
+        {composing && (
           <p className="mt-4 text-sm font-medium text-brand-700">Выберите раздел, в который хотите дописать информацию</p>
         )}
         {visibleTabs.length > 0 && (
-          <div className={`flex flex-wrap gap-1 border-b border-brand-100 pb-2 ${composing && !editing ? "mt-2" : "mt-4"}`}>
+          <div className={`flex flex-wrap gap-1 border-b border-brand-100 pb-2 ${composing ? "mt-2" : "mt-4"}`}>
             {visibleTabs.map((tab) => {
-              const active = (!composing || editing) && tab.id === current.id;
+              const active = tab.id === current.id;
               const own = proposalOf(tab.id);
               const tone = !composing ? "" : filled(tab.id) ? "text-green-700" : "text-red-600";
               return (
@@ -190,7 +190,7 @@ export function WikiCarView({
           </p>
         ) : isEmptyCar && !composing ? (
           <p className="pt-5 text-sm text-brand-400">По этому автомобилю пока нет информации.</p>
-        ) : composing && !editing ? null : (
+        ) : (
           <div className="space-y-5 pt-5">
             {text.trim() ? (
               <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-brand-800">{text}</div>
@@ -259,12 +259,6 @@ export function WikiCarView({
           onChanged={refresh}
           onClose={stopComposing}
         />
-      )}
-
-      {!loading && !error && composing && !editing && (
-        <button type="button" onClick={stopComposing} className="btn-ghost w-full sm:w-auto">
-          Отмена
-        </button>
       )}
 
       {!loading && !error && !composing && proposal?.status === "DRAFT" && (
