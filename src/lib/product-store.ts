@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { bumpCatalogVersion, getDb } from "./db";
 import { forgetRedirectsTo, rememberRedirect } from "./redirects";
+import { searchProducts } from "./search";
+import { buildSearchIndex } from "./search-index";
 import { deepTrim } from "./text";
 import { parseOrThrow, productSchema, type Product } from "./schema";
 import type { MoneySource } from "./currency";
@@ -403,14 +405,17 @@ export function listProducts(filter: {
     params.categoryId = filter.categoryId;
   }
   if (filter.outOfStock) where.push("in_stock = 0");
-  if (filter.query?.trim()) {
-    where.push(
-      "(title LIKE @q OR brand LIKE @q OR id LIKE @q OR slug LIKE @q OR json_extract(data, '$.sku') LIKE @q)",
-    );
-    params.q = `%${filter.query.trim()}%`;
+  const query = filter.query?.trim();
+  if (query) {
+    where.push("(slug IN (SELECT value FROM json_each(@matches)) OR id LIKE @q OR slug LIKE @q)");
+    params.matches = JSON.stringify(searchProducts(buildSearchIndex(), query, Infinity).map((entry) => entry.s));
+    params.q = `%${query}%`;
   }
 
   const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const order = query
+    ? "COALESCE((SELECT key FROM json_each(@matches) WHERE value = slug), 1e9), updated_at DESC"
+    : "updated_at DESC";
 
   const total = (
     getDb()
@@ -437,7 +442,7 @@ export function listProducts(filter: {
                  WHERE json_extract(v.value, '$.stockQty') IS NOT NULL
               ) AS option_stock
          FROM products ${clause}
-        ORDER BY updated_at DESC
+        ORDER BY ${order}
         LIMIT @limit OFFSET @offset`,
     )
     .all({
