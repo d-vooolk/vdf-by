@@ -419,23 +419,33 @@ export function ProductForm({
             />
           )}
 
-          <Field label="Единица" hint="Выводится как «цена за …»">
-            <select
-              value={draft.unit ?? ""}
-              onChange={(event) => patch({ unit: event.target.value })}
-              className="field"
-            >
-              <option value="">не указана</option>
-              {UNITS.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-              {draft.unit && !UNITS.includes(draft.unit) && (
-                <option value={draft.unit}>{draft.unit}</option>
-              )}
-            </select>
-          </Field>
+          <div>
+            <span className="label">Единица</span>
+            <div role="radiogroup" aria-label="Единица" className="flex rounded-xl bg-brand-100 p-1">
+              {[
+                { value: "", label: "не указана" },
+                ...UNITS.map((unit) => ({ value: unit, label: unit })),
+                ...(draft.unit && !UNITS.includes(draft.unit) ? [{ value: draft.unit, label: draft.unit }] : []),
+              ].map((option) => {
+                const active = (draft.unit ?? "") === option.value;
+                return (
+                  <button
+                    key={option.value || "none"}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => patch({ unit: option.value })}
+                    className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap ${
+                      active ? "bg-white text-brand-900 shadow-sm" : "text-brand-600 hover:text-brand-900"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="mt-1 block text-xs text-brand-400">Выводится как «цена за …»</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
