@@ -350,6 +350,17 @@ export function ProductForm({
 
       {/* -------------------------- Основное -------------------------- */}
       <Section title="Основное">
+        <div>
+          <span className="label">
+            Раздел<span className="text-red-600"> *</span>
+          </span>
+          <CategoryPicker
+            categories={categories}
+            value={draft.categoryId}
+            onChange={(categoryId) => patch({ categoryId })}
+          />
+        </div>
+
         <Field label="Название" required>
           <input
             value={draft.title}
@@ -363,17 +374,6 @@ export function ProductForm({
           />
           <span className="tnum mt-1 block truncate text-xs text-brand-400">/product/{draft.slug || "…"}/</span>
         </Field>
-
-        <div>
-          <span className="label">
-            Раздел<span className="text-red-600"> *</span>
-          </span>
-          <CategoryPicker
-            categories={categories}
-            value={draft.categoryId}
-            onChange={(categoryId) => patch({ categoryId })}
-          />
-        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
