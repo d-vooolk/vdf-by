@@ -10,6 +10,9 @@ import { ListBackLink } from "@/components/admin/ListBackLink";
 import { CarFitmentEditor } from "@/components/admin/CarFitmentEditor";
 import { CategoryPicker, type CategoryChoice } from "@/components/admin/CategoryPicker";
 import { ComposerDialog } from "@/components/admin/ComposerDialog";
+import { ProductTwinsPanel } from "@/components/admin/ProductTwinsPanel";
+import type { SplitModel } from "@/lib/product-split";
+import type { TwinBrief } from "@/lib/product-twins";
 import { cleanFaq, FaqEditor } from "@/components/admin/FaqEditor";
 import { ImagePicker, UploadTrackerContext } from "@/components/admin/ImagePicker";
 import { MoneyField } from "@/components/admin/MoneyField";
@@ -69,6 +72,8 @@ interface ProductFormProps {
   copiedFrom?: string;
   ai: AiSettings;
   frameType?: { type: string; categoryId: string };
+  twins?: TwinBrief[];
+  splitModels?: SplitModel[];
 }
 
 const UNITS = ["комплект", "шт."];
@@ -85,6 +90,8 @@ export function ProductForm({
   copiedFrom,
   ai,
   frameType,
+  twins = [],
+  splitModels = [],
 }: ProductFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -99,6 +106,7 @@ export function ProductForm({
   const [skuPending, setSkuPending] = useState(false);
   const [uploads, setUploads] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [applyTwins, setApplyTwins] = useState(true);
   const trackUpload = useCallback(
     (delta: number) => setUploads((count) => count + delta),
     [],
@@ -247,6 +255,7 @@ export function ProductForm({
         payload,
         previousId,
         cars.map((car) => car.generationId),
+        twins.length > 0 && applyTwins,
       );
       if (!result.ok) {
         setProblems(result.problems);
@@ -660,6 +669,7 @@ export function ProductForm({
               thumb: importedThumbs[path] ?? thumbs[path] ?? "",
             }))}
             folder={folder}
+            twins={previousId && twins.length ? { productId: previousId, titles: twins.map((twin) => twin.title) } : undefined}
             onClose={closeComposer}
             onSaved={(image) => {
               setImportedThumbs((current) => ({ ...current, [image.path]: image.thumb }));
@@ -745,6 +755,15 @@ export function ProductForm({
             </p>
           </Section>
         )
+      )}
+
+      {!creating && carFitment && (
+        <Section
+          title="Связанные товары"
+          note="Одно и то же изделие для разных машин: у каждого товара своя страница и картинка со своей машиной, а цены, склад, коды поставщика и характеристики общие."
+        >
+          <ProductTwinsPanel productId={initial.id} productSlug={initial.slug} twins={twins} models={splitModels} />
+        </Section>
       )}
 
       {/* ------------------------ Вопросы-ответы --------------------- */}
@@ -873,11 +892,26 @@ export function ProductForm({
             </>
           )}
 
+          {twins.length > 0 && (
+            <label
+              className="ml-auto flex cursor-pointer items-center gap-2 text-xs text-brand-700"
+              title={`Цены, склад, складской номер, коды поставщика, опции и характеристики перенесутся в: ${twins.map((twin) => twin.title).join(", ")}`}
+            >
+              <input
+                type="checkbox"
+                checked={applyTwins}
+                onChange={(event) => setApplyTwins(event.target.checked)}
+                className="h-4 w-4 rounded border-brand-300 text-brand-700"
+              />
+              Применить ко всем связанным ({twins.length})
+            </label>
+          )}
+
           <button
             type="button"
             onClick={save}
             disabled={pending || uploads > 0}
-            className="btn-primary ml-auto py-2 text-sm"
+            className={`btn-primary py-2 text-sm ${twins.length > 0 ? "" : "ml-auto"}`}
           >
             {uploads > 0 ? (
               <>

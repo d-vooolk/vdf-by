@@ -4,7 +4,10 @@ import { isBackground } from "@/lib/composer";
 import { storeImage } from "@/lib/image-store";
 import { isMarket } from "@/lib/market-flags.mjs";
 import { composeInWorker } from "@/lib/ml";
+import { invalidateCatalog } from "@/lib/catalog";
 import { revalidateImages } from "@/lib/revalidate";
+import { revalidateProductsById } from "@/lib/stock-revalidate";
+import { renderForTwins } from "@/lib/twin-renders";
 
 export const dynamic = "force-dynamic";
 
@@ -45,18 +48,22 @@ export async function POST(request: Request) {
   const market = form.get("market");
 
   try {
-    const image = await composeInWorker({
-      product: Buffer.from(await product.arrayBuffer()),
-      car: await readCarFrontPhoto(photo),
-      label: String(form.get("label") ?? "").slice(0, MAX_LABEL),
+    const productPhoto = Buffer.from(await product.arrayBuffer());
+    const settings = {
       mirrorProduct: form.get("mirrorProduct") === "1",
       mirrorCar: form.get("mirrorCar") === "1",
-      slope: form.get("slope") === "down" ? "down" : "up",
+      slope: form.get("slope") === "down" ? ("down" as const) : ("up" as const),
       productScale: numberField(form, "productScale", 1),
       carShift: numberField(form, "carShift", 0.5),
       carShiftX: numberField(form, "carShiftX", 0.5),
       carZoom: numberField(form, "carZoom", 1),
-      background: isBackground(background) ? background : "white",
+      background: isBackground(background) ? background : ("white" as const),
+    };
+    const image = await composeInWorker({
+      ...settings,
+      product: productPhoto,
+      car: await readCarFrontPhoto(photo),
+      label: String(form.get("label") ?? "").slice(0, MAX_LABEL),
       market: isMarket(market) ? market : "",
     });
 
@@ -73,7 +80,14 @@ export async function POST(request: Request) {
     });
     if (!stored) throw new Error("Не удалось сохранить картинку");
     revalidateImages();
-    return Response.json({ path: stored.path, thumb: stored.thumb });
+    const twinsOf = String(form.get("twinsOf") ?? "");
+    const twins = twinsOf ? await renderForTwins(twinsOf, productPhoto, settings) : [];
+    const rendered = twins.filter((twin) => twin.ok).map((twin) => twin.id);
+    if (rendered.length) {
+      invalidateCatalog();
+      revalidateProductsById(rendered);
+    }
+    return Response.json({ path: stored.path, thumb: stored.thumb, twins });
   } catch (error) {
     console.error("[composer]", error);
     return Response.json({ error: (error as Error).message }, { status: 500 });

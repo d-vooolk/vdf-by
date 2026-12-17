@@ -1,5 +1,6 @@
 import { bumpCatalogVersion, getDb } from "./db";
 import { type Product } from "./schema";
+import { syncTwinStock } from "./product-twins";
 import { setGroupStock, stockGroupOf } from "./shared-stock";
 import {
   applyOptionStock,
@@ -47,6 +48,7 @@ export function moveStock(moves: StockMove[], direction: 1 | -1): StockMove[] {
       for (const source of sources) source.stockQty = (source.stockQty ?? 0) + direction * moved;
       const product = applyOptionStock(stored);
       write.run(product.inStock ? 1 : 0, JSON.stringify(product), Date.now(), productId);
+      syncTwinStock(productId);
       done.push({ productId, qty: moved, selection });
       continue;
     }
@@ -68,6 +70,7 @@ export function moveStock(moves: StockMove[], direction: 1 | -1): StockMove[] {
     product.stockQty = before + direction * moved;
     product.inStock = stockedByQty(product.stockQty);
     write.run(product.inStock ? 1 : 0, JSON.stringify(product), Date.now(), productId);
+    syncTwinStock(productId);
     done.push({ productId, qty: moved });
   }
 

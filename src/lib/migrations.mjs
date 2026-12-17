@@ -873,6 +873,13 @@ export const MIGRATIONS = [
   `,
   trackOutOfStockSince,
   addOrderNumbers,
+  `
+    CREATE TABLE product_twins (
+      product_id TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE ON UPDATE CASCADE,
+      group_id   TEXT NOT NULL
+    );
+    CREATE INDEX product_twins_by_group ON product_twins(group_id);
+  `,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;

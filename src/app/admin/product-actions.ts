@@ -36,6 +36,8 @@ import { productsSharingStock, setGroupStock, stockGroupOf } from "@/lib/shared-
 import { requireAdmin } from "@/lib/auth";
 import { revalidateProductsById } from "@/lib/stock-revalidate";
 import { relinkInput } from "@/lib/linked-prices";
+import { syncTwinStock } from "@/lib/product-twins";
+import { applyToTwins } from "@/lib/twin-apply";
 import { fail, type FormState, ok, toState } from "./form-state";
 
 /* ------------------------------------------------------------------ */
@@ -76,6 +78,7 @@ export async function saveProductAction(
   input: unknown,
   previousId?: string,
   carIds: string[] = [],
+  applyTwins = false,
 ): Promise<FormState> {
   await requireAdmin();
 
@@ -104,6 +107,7 @@ export async function saveProductAction(
   const group = stockGroupOf(product.id);
   const stockQty = product.stockQty ?? null;
   const siblings = group && group.stockQty !== stockQty ? setGroupStock(group, stockQty) : [];
+  const twins = applyTwins ? applyToTwins(product.id) : { changed: syncTwinStock(product.id), problems: [] };
 
   // Привязки к машинам — после товара: у нового товара строки в products
   // до этого момента ещё нет, а внешний ключ на неё ссылается.
@@ -127,7 +131,7 @@ export async function saveProductAction(
     },
     carPathsForProduct(product.id),
   );
-  revalidateProductsById(siblings.filter((id) => id !== product.id));
+  revalidateProductsById([...siblings, ...twins.changed].filter((id) => id !== product.id));
 
   if (!previousId) {
     (await cookies()).set(LAST_CATEGORY_COOKIE, product.categoryId, {
@@ -138,6 +142,9 @@ export async function saveProductAction(
     });
   }
 
+  if (twins.problems.length) {
+    return fail(["Товар сохранён, но связанные товары не обновились:", ...twins.problems]);
+  }
   return ok();
 }
 
@@ -351,6 +358,8 @@ export async function saveProductRowAction(
     const result = setProductSideStock(id, changes.sideStock);
     if (!result.ok) return toState(result);
   }
+
+  if (touchesProduct) applyToTwins(id);
 
   invalidateCatalog();
   revalidateProductsById([id, ...productsSharingStock(id)]);

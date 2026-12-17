@@ -6,6 +6,7 @@ import { buildSearchIndex } from "./search-index";
 import { deepTrim } from "./text";
 import { parseOrThrow, productSchema, type Product } from "./schema";
 import type { MoneySource } from "./currency";
+import { syncTwinStock } from "./product-twins";
 import { setGroupStock, stockGroupOf } from "./shared-stock";
 import { normalizeSideWeight, sideValues, withSidePrices } from "./side-options";
 import {
@@ -266,6 +267,7 @@ export function setProductStockQty(id: string, qty: number | null): SaveResult {
   db.prepare(
     "UPDATE products SET in_stock = ?, data = ?, updated_at = ? WHERE id = ?",
   ).run(product.inStock ? 1 : 0, JSON.stringify(product), Date.now(), id);
+  syncTwinStock(id);
 
   bumpCatalogVersion();
   return { ok: true };
@@ -296,6 +298,7 @@ export function setProductSideStock(id: string, stock: SideStock): SaveResult {
   db.prepare(
     "UPDATE products SET in_stock = ?, data = ?, updated_at = ? WHERE id = ?",
   ).run(product.inStock ? 1 : 0, JSON.stringify(product), Date.now(), id);
+  syncTwinStock(id);
 
   bumpCatalogVersion();
   return { ok: true };

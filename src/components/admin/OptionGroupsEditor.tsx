@@ -500,6 +500,26 @@ function ValuesEditor({
               </label>
               )}
 
+              {sideIds?.single.includes(item.id) && (
+                <label
+                  className="flex items-center gap-1.5"
+                  title="Код стекла у поставщика — по нему собирается таблица в «Заказ стёкол»"
+                >
+                  <span className="text-xs text-brand-400">код поставщика</span>
+                  <input
+                    value={item.supplierCode ?? ""}
+                    onChange={(event) =>
+                      update(index, { supplierCode: event.target.value.trim() ? event.target.value : undefined })
+                    }
+                    onBlur={(event) =>
+                      update(index, { supplierCode: event.target.value.trim() || undefined })
+                    }
+                    placeholder={item.id === sideIds.single[1] ? "DDZ-MB-205-L" : "DDZ-MB-205-R"}
+                    className="field w-40 py-1.5 font-mono text-sm"
+                  />
+                </label>
+              )}
+
               {item.images?.length ? (
                 <span className="badge bg-brand-50 text-brand-500">
                   {item.images.length} фото

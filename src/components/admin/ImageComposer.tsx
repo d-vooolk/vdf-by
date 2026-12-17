@@ -59,6 +59,12 @@ export interface ComposerProductImage {
 export interface ComposedImage {
   path: string;
   thumb: string;
+  twins?: Array<{ id: string; title: string; ok: boolean; message: string }>;
+}
+
+export interface ComposerTwins {
+  productId: string;
+  titles: string[];
 }
 
 export interface ComposerState {
@@ -80,6 +86,7 @@ interface ImageComposerProps {
   initialMarket?: Market | "";
   showMarket?: boolean;
   actions?: (state: ComposerState) => ReactNode;
+  twins?: ComposerTwins;
 }
 
 interface RenderSettings {
@@ -175,6 +182,7 @@ export function ImageComposer({
   initialMarket = "",
   showMarket = true,
   actions,
+  twins,
 }: ImageComposerProps) {
   const [marks, setMarks] = useState<AdminMark[] | null>(null);
   const [models, setModels] = useState<CarModel[] | undefined>();
@@ -209,6 +217,7 @@ export function ImageComposer({
   const [rendering, setRendering] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<ComposedImage | null>(null);
+  const [forTwins, setForTwins] = useState(true);
   const [error, setError] = useState("");
   const requestId = useRef(0);
   const cutoutId = useRef(0);
@@ -451,6 +460,7 @@ export function ImageComposer({
       form.set("save", "1");
       form.set("filename", filename);
       if (folder) form.set("folder", folder);
+      if (twins && forTwins) form.set("twinsOf", twins.productId);
       const response = await fetch("/admin/api/composer/render/", { method: "POST", body: form });
       if (!response.ok) throw new Error(await readError(response));
       const data = (await response.json()) as ComposedImage;
@@ -753,6 +763,20 @@ export function ImageComposer({
           })
         ) : (
           <div className="flex flex-wrap gap-2">
+            {twins && twins.titles.length > 0 && (
+              <label className="flex w-full cursor-pointer items-start gap-2 text-sm text-brand-700">
+                <input
+                  type="checkbox"
+                  checked={forTwins}
+                  onChange={(event) => setForTwins(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-brand-300 text-brand-700"
+                />
+                <span>
+                  Сделать такую же картинку для связанных товаров — фото товара то же, машина у каждого своя:{" "}
+                  {twins.titles.join(", ")}
+                </span>
+              </label>
+            )}
             <button type="button" className="btn-secondary" onClick={download} disabled={!preview || rendering}>
               <DownloadIcon className="h-4 w-4" />
               Скачать JPG
@@ -766,7 +790,14 @@ export function ImageComposer({
         {saved && (
           <p className="text-sm text-emerald-700">
             {onSaved ? (
-              <>Картинка добавлена в галерею товара. Не забудьте сохранить товар.</>
+              <>
+                Картинка добавлена в галерею товара. Не забудьте сохранить товар.
+                {saved.twins?.map((twin) => (
+                  <span key={twin.id} className={`block ${twin.ok ? "" : "text-red-700"}`}>
+                    {twin.title}: {twin.ok ? `добавлена картинка с ${twin.message}` : twin.message}
+                  </span>
+                ))}
+              </>
             ) : (
               <>
                 Сохранено: <code className="text-xs">{saved.path}</code>. Его можно выбрать в карточке товара через

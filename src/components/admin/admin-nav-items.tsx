@@ -58,6 +58,10 @@ export const EXTRA_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: "Закупка",
+    links: [{ href: "/admin/glass-order/", label: "Заказ стёкол", short: "Закупка", icon: HeadlightIcon }],
+  },
+  {
     label: "Справочник",
     links: [
       { href: "/admin/vdf-prices/", label: "Курсы и цены", icon: ChartIcon },

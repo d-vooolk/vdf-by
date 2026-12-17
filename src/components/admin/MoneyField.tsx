@@ -51,13 +51,12 @@ export function MoneyField({
 }: MoneyFieldProps) {
   const [currency, setCurrency] = useState<Currency>(source?.currency ?? "BYN");
   const [amount, setAmount] = useState<number | null>(source?.amount ?? null);
-  const [linked, setLinked] = useState(source !== null);
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [ratesFailed, setRatesFailed] = useState(false);
 
   const rate = currency === "BYN" ? null : rates?.[currency] ?? null;
 
-  const emit = (next: { currency: Currency; amount: number | null; linked: boolean }, by = rates) => {
+  const emit = (next: { currency: Currency; amount: number | null }, by = rates) => {
     if (next.currency === "BYN") return;
     const entry = by?.[next.currency];
     if (next.amount === null) {
@@ -66,7 +65,7 @@ export function MoneyField({
     }
     if (!entry) return;
     const byn = convertToByn(next.amount, entry.rate, roundingFor(next.currency, rounding));
-    onChange(byn, next.linked ? { amount: next.amount, currency: next.currency } : null);
+    onChange(byn, { amount: next.amount, currency: next.currency });
   };
 
   const pick = async (next: Currency) => {
@@ -86,7 +85,7 @@ export function MoneyField({
         return;
       }
     }
-    emit({ currency: next, amount, linked }, current);
+    emit({ currency: next, amount }, current);
   };
 
   useEffect(() => {
@@ -131,7 +130,7 @@ export function MoneyField({
             value={amount}
             onChange={(next) => {
               setAmount(next);
-              emit({ currency, amount: next, linked });
+              emit({ currency, amount: next });
             }}
             placeholder={`сумма в ${FOREIGN_CURRENCIES[currency]}`}
             className="field tnum min-w-0 flex-1 rounded-r-none"
@@ -143,21 +142,6 @@ export function MoneyField({
             {converted}
           </span>
         </div>
-      )}
-
-      {currency !== "BYN" && (
-        <label className="mt-1.5 flex items-center gap-2 text-xs text-brand-700">
-          <input
-            type="checkbox"
-            checked={linked}
-            onChange={(event) => {
-              setLinked(event.target.checked);
-              emit({ currency, amount, linked: event.target.checked });
-            }}
-            className="h-3.5 w-3.5 rounded border-brand-300 text-brand-700"
-          />
-          Привязать к курсу — пересчитывать каждый день
-        </label>
       )}
 
       {note && <span className="mt-1 block text-xs text-brand-400">{note}</span>}

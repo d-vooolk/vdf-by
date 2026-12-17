@@ -109,6 +109,7 @@ function load(): Catalog {
       for (const value of group.values) {
         delete value.wholesalePrice;
         delete value.wholesaleSource;
+        delete value.supplierCode;
       }
     }
     return product;

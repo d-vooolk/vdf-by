@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { isFrameCategory } from "./frame-category";
 import { frameMembers, frameMembershipOf } from "./frame-membership";
+import { twinIdsOf } from "./product-twins";
 import type { Product } from "./schema";
 import { stockedByQty } from "./variant";
 
@@ -30,7 +31,8 @@ function groupRows(group: StockGroup): Array<{ id: string; data: string }> {
 
 export function productsSharingStock(productId: string): string[] {
   const group = stockGroupOf(productId);
-  return group ? groupRows(group).map((row) => row.id) : [productId];
+  if (group) return groupRows(group).map((row) => row.id);
+  return [productId, ...twinIdsOf(productId)];
 }
 
 export function setGroupStock(group: StockGroup, qty: number | null): string[] {

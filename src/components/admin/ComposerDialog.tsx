@@ -6,7 +6,7 @@ import { CloseIcon } from "@/components/icons";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { marketFromTitle } from "@/lib/market-flags.mjs";
 
-import { ImageComposer, type ComposedImage, type ComposerProductImage } from "./ImageComposer";
+import { ImageComposer, type ComposedImage, type ComposerProductImage, type ComposerTwins } from "./ImageComposer";
 
 interface ComposerDialogProps {
   initialGenerationId?: string;
@@ -15,6 +15,7 @@ interface ComposerDialogProps {
   onSaved: (image: ComposedImage) => void;
   onClose: () => void;
   productTitle?: string;
+  twins?: ComposerTwins;
 }
 
 export function ComposerDialog({
@@ -24,6 +25,7 @@ export function ComposerDialog({
   onSaved,
   onClose,
   productTitle = "",
+  twins,
 }: ComposerDialogProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -51,6 +53,7 @@ export function ComposerDialog({
             folder={folder}
             onSaved={onSaved}
             initialMarket={marketFromTitle(productTitle)}
+            twins={twins}
           />
         </div>
       </div>

@@ -81,6 +81,7 @@ export const optionValueSchema = z.strictObject({
   oldPrice: money.optional(),
   priceDelta: z.number().finite().optional(),
   sku: z.string().optional(),
+  supplierCode: z.string().min(1).optional(),
   inStock: z.boolean().optional(),
   stockQty: z.number().int().nonnegative().optional(),
   weight: z.number().positive().optional(),

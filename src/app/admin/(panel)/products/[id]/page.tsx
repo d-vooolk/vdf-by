@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { ProductForm } from "@/components/admin/ProductForm";
-import { getProductCars } from "@/lib/cars";
+import { getProductCars, isCarFitmentCategory } from "@/lib/cars";
+import { homeModelKey, splitModels } from "@/lib/product-split";
+import { listTwins } from "@/lib/product-twins";
 import { getSite } from "@/lib/catalog";
 import { thumbsFor, withCategoryThumbs } from "@/lib/admin-thumbs";
 import { aiConfigured, DEFAULT_PROMPTS, getPrompts } from "@/lib/ai";
@@ -38,6 +40,11 @@ export default async function EditProductPage({ params }: PageProps) {
       ? membership
       : undefined;
 
+  const cars = getProductCars(product.id);
+  const models = isCarFitmentCategory(product.categoryId) ? splitModels(product, cars) : [];
+  const home = homeModelKey(product.images, cars);
+  const orderedModels = [...models].sort((a, b) => Number(b.key === home) - Number(a.key === home));
+
   return (
     <ProductForm
       key={product.id}
@@ -45,7 +52,7 @@ export default async function EditProductPage({ params }: PageProps) {
       previousId={product.id}
       categories={withCategoryThumbs(listCategoriesBrief())}
       brands={listBrands()}
-      cars={getProductCars(product.id)}
+      cars={cars}
       // Ссылки на миниатюры считаем на сервере: и общая галерея, и галереи
       // опций — иначе форме пришлось бы угадывать их по имени файла.
       thumbs={thumbsFor(allProductImages(product))}
@@ -53,6 +60,8 @@ export default async function EditProductPage({ params }: PageProps) {
       siteName={site.name}
       ai={{ ready: aiConfigured(), prompts: getPrompts(), defaults: DEFAULT_PROMPTS }}
       frameType={frameType}
+      twins={listTwins(product.id)}
+      splitModels={orderedModels}
     />
   );
 }
