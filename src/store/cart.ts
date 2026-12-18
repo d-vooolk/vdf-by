@@ -135,6 +135,16 @@ export const useCart = create<CartState>()(
   ),
 );
 
+if (typeof window !== "undefined") {
+  const cartStorageKey = useCart.persist.getOptions().name;
+  window.addEventListener("storage", (event) => {
+    if (event.key === cartStorageKey || event.key === null) void useCart.persist.rehydrate();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) void useCart.persist.rehydrate();
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Селекторы                                                           */
 /* ------------------------------------------------------------------ */

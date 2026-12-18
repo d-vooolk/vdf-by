@@ -328,6 +328,7 @@ export function CartCheckout({
         })),
       });
 
+      clear();
       router.prefetch("/order/success/");
       setCelebration({ total });
     } catch (error) {
@@ -349,6 +350,16 @@ export function CartCheckout({
       <div className="card animate-pulse p-12">
         <div className="mx-auto h-4 w-48 rounded bg-brand-100" />
       </div>
+    );
+  }
+
+  if (celebration) {
+    return (
+      <OrderCelebration
+        total={celebration.total}
+        currencySymbol={currencySymbol}
+        onDone={() => router.push("/order/success/")}
+      />
     );
   }
 
@@ -385,16 +396,6 @@ export function CartCheckout({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
-      {celebration && (
-        <OrderCelebration
-          total={celebration.total}
-          currencySymbol={currencySymbol}
-          onDone={() => {
-            clear();
-            router.push("/order/success/");
-          }}
-        />
-      )}
       <div className="min-w-0">
         {priceChanges.length > 0 && (
           <div
