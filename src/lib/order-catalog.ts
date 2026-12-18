@@ -38,6 +38,13 @@ function parseKey(key: string): { productId: string; selection: Selection } {
   };
 }
 
+export function orderItemImage(key: string | undefined): string | undefined {
+  if (!key) return undefined;
+  const { productId, selection } = parseKey(key);
+  const product = getProductById(productId);
+  return product ? resolveVariant(product, selection).images[0] : undefined;
+}
+
 export function buysWholesale(buyer: OrderBuyer): boolean {
   return buyer.staff || buyer.wholesale;
 }

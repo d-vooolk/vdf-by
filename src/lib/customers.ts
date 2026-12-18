@@ -474,7 +474,7 @@ export interface CustomerOrder {
   currency: string;
   deliveryName: string;
   wholesale: boolean;
-  items: Array<{ title: string; options: string; sku: string | null; qty: number; price: number; sum: number; url: string }>;
+  items: Array<{ key?: string; title: string; options: string; sku: string | null; qty: number; price: number; sum: number; url: string }>;
 }
 
 export function customerOrders(customer: Pick<Customer, "id" | "phone">): CustomerOrder[] {

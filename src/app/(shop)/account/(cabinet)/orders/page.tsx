@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ImagePlaceholder, Picture } from "@/components/Picture";
 import { getSite } from "@/lib/catalog";
 import { getCustomer } from "@/lib/customer-auth";
 import { customerOrders } from "@/lib/customers";
 import { formatPrice } from "@/lib/format";
+import { getImage } from "@/lib/images";
+import { orderItemImage } from "@/lib/order-catalog";
 import { CUSTOMER_STATUS_NAMES } from "@/lib/order-types";
 import { buildMetadata } from "@/lib/seo";
 
@@ -68,16 +71,26 @@ export default async function AccountOrdersPage() {
                   {order.wholesale && <span className="badge ml-1.5 bg-green-50 text-green-800">опт</span>}
                 </p>
               </div>
-              <ul className="mt-3 space-y-1 text-sm text-brand-600">
-                {order.items.map((item, index) => (
-                  <li key={`${order.id}-${index}`} className="flex justify-between gap-3">
-                    <span className="min-w-0">
-                      {item.title}
-                      {item.options ? ` (${item.options})` : ""} × {item.qty}
-                    </span>
-                    <span className="tnum shrink-0">{formatPrice(item.sum, site.currencySymbol)}</span>
-                  </li>
-                ))}
+              <ul className="mt-3 space-y-2 text-sm text-brand-600">
+                {order.items.map((item, index) => {
+                  const image = getImage(orderItemImage(item.key));
+                  return (
+                    <li key={`${order.id}-${index}`} className="flex items-center gap-3">
+                      <span className="photo-bed flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+                        {image ? (
+                          <Picture entry={image} alt="" sizes="56px" className="h-full w-full object-contain p-1" />
+                        ) : (
+                          <ImagePlaceholder className="h-full w-full" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        {item.title}
+                        {item.options ? ` (${item.options})` : ""} × {item.qty}
+                      </span>
+                      <span className="tnum shrink-0">{formatPrice(item.sum, site.currencySymbol)}</span>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="mt-3 flex justify-between border-t border-brand-100 pt-2 text-sm font-semibold text-brand-900">
                 <span>{order.deliveryName}</span>
