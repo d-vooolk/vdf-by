@@ -160,6 +160,7 @@ export function QuickOrder({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quick: true,
+          sellerMode: customer?.sellerMode,
           customer: {
             name: name.trim(),
             phone: tel.trim(),
@@ -553,6 +554,7 @@ function StaffOrder({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quick: true,
+          sellerMode: customer?.sellerMode,
           customer: {
             name: customer.name,
             phone: customer.phone,

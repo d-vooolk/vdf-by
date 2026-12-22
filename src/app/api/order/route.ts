@@ -9,15 +9,16 @@ import { formatPhone } from "@/lib/phone";
 import { envNumber } from "@/lib/env.mjs";
 import { normalizeSource, SOURCE_COOKIE } from "@/lib/order-source";
 import { createOrder, markTelegramSent, type OrderItem } from "@/lib/orders";
-import { getActingCustomer, getCustomer, getSellerMode } from "@/lib/customer-auth";
+import { getCustomer, getSellerMode } from "@/lib/customer-auth";
 import {
+  actingAs,
   fillCustomerAddress,
   getCustomerById,
   isWholesale,
   wholesaleTierOf,
   type Customer,
 } from "@/lib/customers";
-import { SELLER_MODES } from "@/lib/seller-mode";
+import { knownSellerMode, SELLER_MODES } from "@/lib/seller-mode";
 import { describeShortageForBuyer, stockShortages, variantPrice } from "@/lib/prices";
 import { sendTelegram } from "@/lib/telegram";
 import { buildWholesaleList, type WholesaleList } from "@/lib/wholesale";
@@ -357,9 +358,6 @@ export async function POST(request: Request) {
   recordHit(`order-try:${ip}`);
 
   const signed = await getCustomer();
-  const customer = await getActingCustomer();
-  const staffBuyer = customer?.staff === true;
-  const sellerMode = signed?.seller && !staffBuyer ? await getSellerMode() : null;
 
   if (!signed?.staff && isLimited(`order:${ip}`, rateLimit, RATE_WINDOW_MS)) {
     return Response.json(
@@ -388,6 +386,13 @@ export async function POST(request: Request) {
   if ((payload as Record<string, unknown>)?.website) {
     return Response.json({ ok: true });
   }
+
+  const shownMode = signed?.seller
+    ? (knownSellerMode((payload as Record<string, unknown>)?.sellerMode) ?? (await getSellerMode()))
+    : null;
+  const customer = signed && shownMode ? actingAs(signed, shownMode) : signed;
+  const staffBuyer = customer?.staff === true;
+  const sellerMode = staffBuyer ? null : shownMode;
 
   const companyId = Number((payload as Record<string, unknown>)?.companyId) || 0;
   const company = sellerMode === "wholesale" && companyId ? getCustomerById(companyId) : null;

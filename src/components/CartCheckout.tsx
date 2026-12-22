@@ -276,6 +276,7 @@ export function CartCheckout({
             comment: form.comment.trim(),
           },
           consent: form.consent,
+          sellerMode: customer?.sellerMode,
           ...(sellerWholesale && company ? { companyId: company.id } : {}),
           delivery: {
             id: method?.id ?? "",

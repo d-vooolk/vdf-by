@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-import { SELLER_MODE_COOKIE, type SellerMode } from "@/lib/seller-mode";
+import { parseSellerMode, SELLER_MODE_COOKIE, type SellerMode } from "@/lib/seller-mode";
 
 export interface AccountCustomer {
   name: string;
@@ -29,6 +29,12 @@ const GUEST_KEY = "vdf_guest";
 
 function signedInHint(): boolean {
   return document.cookie.split("; ").includes("vdf_signed=1");
+}
+
+function browserSellerMode(): SellerMode {
+  const prefix = `${SELLER_MODE_COOKIE}=`;
+  const entry = document.cookie.split("; ").find((cookie) => cookie.startsWith(prefix));
+  return parseSellerMode(entry?.slice(prefix.length));
 }
 
 function knownGuest(): boolean {
@@ -86,6 +92,20 @@ export const useAccount = create<AccountState>()((set, get) => ({
     await get().load(true);
   },
 }));
+
+function syncSellerMode(): void {
+  const { status, customer, load } = useAccount.getState();
+  if (status !== "customer" || !customer?.sellerMode) return;
+  if (customer.sellerMode !== browserSellerMode()) void load(true);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("focus", syncSellerMode);
+  window.addEventListener("pageshow", syncSellerMode);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncSellerMode();
+  });
+}
 
 export function useWholesalePrice(key: string): number | null {
   return useAccount((state) => state.wholesale?.[key] ?? null);
