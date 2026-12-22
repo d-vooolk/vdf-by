@@ -16,6 +16,7 @@ import { AlertIcon, CartIcon, CheckIcon } from "@/components/icons";
 import { trackOrder } from "@/lib/analytics";
 import { formatPrice, pluralize } from "@/lib/format";
 import { deliveryPrice, parcelOf } from "@/lib/delivery-quote";
+import { forgetOrderRequest, orderBody } from "@/lib/order-request";
 import type { DeliveryMethod } from "@/lib/schema";
 import { useAccount } from "@/store/account";
 import {
@@ -267,7 +268,7 @@ export function CartCheckout({
       const response = await fetch(orderEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: orderBody({
           customer: {
             name: form.name.trim(),
             phone: form.phone.trim(),
@@ -312,6 +313,7 @@ export function CartCheckout({
         throw new Error(rejected?.error ?? `сервер ответил ${response.status}`);
       }
 
+      forgetOrderRequest();
       const accepted = (await response.json().catch(() => null)) as {
         id?: number;
       } | null;

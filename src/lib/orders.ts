@@ -131,6 +131,15 @@ export interface NewOrder {
   wholesale?: boolean;
   wholesaleTier?: WholesaleTier;
   staff?: boolean;
+  requestId?: string | null;
+}
+
+export interface CreatedOrder {
+  id: number;
+  number: string;
+  total: number;
+  moved: StockMove[];
+  repeated: boolean;
 }
 
 /**
@@ -139,20 +148,22 @@ export interface NewOrder {
  * Вызывается до отправки в Telegram — специально: если мессенджер недоступен,
  * заказ уже лежит в базе и виден в админке, а не потерян.
  */
-export function createOrder(order: NewOrder): { id: number; number: string; moved: StockMove[] } {
+export function createOrder(order: NewOrder): CreatedOrder {
   const db = getDb();
   return db.transaction(() => {
+  const existing = order.requestId ? findOrderByRequest(order.requestId) : null;
+  if (existing) return { ...existing, moved: [], repeated: true };
   const number = uniqueOrderNumber(db);
   const result = db
     .prepare(
       `INSERT INTO orders
          (number, created_at, status, name, phone, phone_digits, email, consent_at, comment,
           delivery_id, delivery_name, address, delivery_cost,
-          subtotal, total, currency, items, notes, ip, referer, source, customer_id, seller_id, wholesale, wholesale_tier, staff)
+          subtotal, total, currency, items, notes, ip, referer, source, customer_id, seller_id, wholesale, wholesale_tier, staff, request_id)
        VALUES
          (@number, @createdAt, 'new', @name, @phone, @phoneDigits, @email, @consentAt, @comment,
           @deliveryId, @deliveryName, @address, @deliveryCost,
-          @subtotal, @total, @currency, @items, @notes, @ip, @referer, @source, @customerId, @sellerId, @wholesale, @wholesaleTier, @staff)`,
+          @subtotal, @total, @currency, @items, @notes, @ip, @referer, @source, @customerId, @sellerId, @wholesale, @wholesaleTier, @staff, @requestId)`,
     )
     .run({
       number,
@@ -176,6 +187,7 @@ export function createOrder(order: NewOrder): { id: number; number: string; move
       wholesale: order.wholesale ? 1 : 0,
       wholesaleTier: order.wholesaleTier ?? "base",
       staff: order.staff ? 1 : 0,
+      requestId: order.requestId ?? null,
       notes: JSON.stringify(order.notes),
       ip: order.ip,
       referer: order.referer,
@@ -185,8 +197,27 @@ export function createOrder(order: NewOrder): { id: number; number: string; move
   const id = Number(result.lastInsertRowid);
   const moved = takeFromStock(orderedQuantities(order.items));
   db.prepare("UPDATE orders SET stock_moves = ? WHERE id = ?").run(JSON.stringify(moved), id);
-  return { id, number, moved };
+  return { id, number, total: order.total, moved, repeated: false };
   })();
+}
+
+export function findOrderByRequest(requestId: string): { id: number; number: string; total: number } | null {
+  const row = getDb()
+    .prepare("SELECT id, number, total FROM orders WHERE request_id = ?")
+    .get(requestId) as { id: number; number: string; total: number } | undefined;
+  return row ?? null;
+}
+
+export function listUnsentOrders(createdAfter: number, createdBefore: number): Order[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT ${COLUMNS} FROM orders
+        WHERE telegram_sent = 0 AND staff = 0 AND status = 'new'
+          AND created_at BETWEEN ? AND ?
+        ORDER BY created_at`,
+    )
+    .all(createdAfter, createdBefore) as OrderRow[];
+  return rows.map(toOrder);
 }
 
 export function markTelegramSent(id: number): void {

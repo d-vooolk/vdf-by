@@ -880,6 +880,10 @@ export const MIGRATIONS = [
     );
     CREATE INDEX product_twins_by_group ON product_twins(group_id);
   `,
+  `
+    ALTER TABLE orders ADD COLUMN request_id TEXT;
+    CREATE UNIQUE INDEX orders_by_request ON orders(request_id);
+  `,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;

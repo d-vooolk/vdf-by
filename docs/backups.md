@@ -16,6 +16,8 @@ backup API, проверка `integrity_check`, сжатие gzip.
 | Разовые копии перед ручными правками `shop.before-*.db` | `var/backups/` и `var/` | удаляются старше 7 дней |
 | Копии базы в Google Drive | `gdrive:vdf-backups` | удаляются старше 60 дней (`BACKUP_REMOTE_KEEP`) |
 | Фото рамок | `var/frame-images/` → `gdrive:vdf-backups/frame-images` | синхронизация, не больше 50 удалений за раз |
+| Фото товаров, полный архив | `public/img/` → `gdrive:vdf-backups/photos/photos-ГГГГ-ММ.tar` | новый в начале месяца, старые удаляются через 40 дней |
+| Фото товаров, добавленные после полного архива | `gdrive:vdf-backups/photos/photos-new.tar` | перезаписывается каждую ночь |
 
 Удаление в Google Drive — насовсем, мимо корзины (`--drive-use-trash=false`):
 корзина занимает место в тех же 15 ГБ.
@@ -42,3 +44,15 @@ docker start vdf
 
 Из Google Drive: `rclone copy gdrive:vdf-backups/<файл> var/backups/` и
 `rclone copy gdrive:vdf-backups/frame-images var/frame-images`.
+
+Фото товаров — сначала полный архив, потом новые поверх:
+
+```
+rclone copy gdrive:vdf-backups/photos /tmp/photos
+tar -C /var/www/vdf.by -xf /tmp/photos/photos-ГГГГ-ММ.tar
+tar -C /var/www/vdf.by -xf /tmp/photos/photos-new.tar
+```
+
+Архивы делает `deploy/backup-photos.sh`, его вызывает `backup.sh`. Протокол
+«паника» архивы фото не удаляет. О неудачной копии приходит сообщение в
+Telegram — см. `docs/alerts.md`.

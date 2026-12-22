@@ -8,7 +8,9 @@ import { deliveryPrice, parcelOf } from "@/lib/delivery-quote";
 import { formatPhone } from "@/lib/phone";
 import { envNumber } from "@/lib/env.mjs";
 import { normalizeSource, SOURCE_COOKIE } from "@/lib/order-source";
-import { createOrder, markTelegramSent, type OrderItem } from "@/lib/orders";
+import { orderMessage } from "@/lib/order-message";
+import { parseRequestId } from "@/lib/order-request";
+import { createOrder, findOrderByRequest, markTelegramSent, type OrderItem } from "@/lib/orders";
 import { getCustomer, getSellerMode } from "@/lib/customer-auth";
 import {
   actingAs,
@@ -283,65 +285,6 @@ function validate(
 }
 
 /* ------------------------------------------------------------------ */
-/* Telegram                                                            */
-/* ------------------------------------------------------------------ */
-
-function escapeHtml(text: string): string {
-  return String(text)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function money(value: number, currency: string): string {
-  return `${value.toFixed(2)} ${currency}`;
-}
-
-function buildMessage(
-  number: string,
-  order: ValidatedOrder,
-  referer: string,
-): string {
-  const lines = [
-    `<b>🚗 Заказ №${number} с сайта</b>`,
-    "",
-    ...order.items.map(
-      (item) =>
-        `• ${escapeHtml(item.title)}${item.options ? ` — <i>${escapeHtml(item.options)}</i>` : ""}\n` +
-        `   ${item.qty} шт. × ${money(item.price, order.currency)} = <b>${money(item.sum, order.currency)}</b>` +
-        (item.sku ? `\n   арт. ${escapeHtml(item.sku)}` : ""),
-    ),
-    "",
-    `Товары: ${money(order.subtotal, order.currency)}`,
-    `${escapeHtml(order.deliveryName || "Доставка")}: ${
-      order.deliveryCost === 0
-        ? "бесплатно"
-        : money(order.deliveryCost, order.currency)
-    }`,
-    `<b>Итого: ${money(order.total, order.currency)}</b>`,
-    "",
-    `<b>Клиент:</b> ${escapeHtml(order.name)}`,
-    `<b>Телефон:</b> <a href="tel:+${order.phoneDigits}">${escapeHtml(order.phone)}</a>`,
-  ];
-
-  if (order.email) lines.push(`<b>Email:</b> ${escapeHtml(order.email)}`);
-  if (order.address) lines.push(`<b>Адрес:</b> ${escapeHtml(order.address)}`);
-  if (order.comment) {
-    lines.push(`<b>Комментарий:</b> ${escapeHtml(order.comment)}`);
-  }
-  if (order.notes.length) {
-    lines.push(
-      "",
-      "⚠️ <b>Проверьте:</b>",
-      ...order.notes.map((note) => `• ${escapeHtml(note)}`),
-    );
-  }
-  if (referer) lines.push("", `<i>Страница: ${escapeHtml(referer)}</i>`);
-
-  return lines.join("\n");
-}
-
-/* ------------------------------------------------------------------ */
 /* Обработчик                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -405,6 +348,10 @@ export async function POST(request: Request) {
   }
   const buyer = company ?? customer;
 
+  const requestId = parseRequestId((payload as Record<string, unknown>)?.requestId);
+  const repeated = requestId ? findOrderByRequest(requestId) : null;
+  if (repeated) return Response.json({ ok: true, ...repeated });
+
   const wholesaleBuyer = isWholesale(customer);
   const wholesaleTier = wholesaleTierOf(company ?? customer);
   const { order, error } = validate(
@@ -456,7 +403,11 @@ export async function POST(request: Request) {
       wholesale: wholesaleBuyer,
       wholesaleTier,
       staff: staffBuyer,
+      requestId,
     });
+    if (created.repeated) {
+      return Response.json({ ok: true, id: created.id, number: created.number, total: created.total });
+    }
     id = created.id;
     number = created.number;
     revalidateStockMoves(created.moved.map((move) => move.productId));
@@ -468,7 +419,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const sent = staffBuyer ? null : await sendTelegram(buildMessage(number, order, referer));
+  const sent = staffBuyer ? null : await sendTelegram(orderMessage({ ...order, number, referer }));
   if (sent?.ok) {
     markTelegramSent(id);
   } else if (sent) {

@@ -8,6 +8,7 @@ import { OrderCelebration } from "@/components/OrderCelebration";
 import { CheckIcon, CloseIcon, SpinnerIcon } from "@/components/icons";
 import { trackOrder } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
+import { forgetOrderRequest, orderBody } from "@/lib/order-request";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
 import { useAccount, type AccountCustomer } from "@/store/account";
 
@@ -158,7 +159,7 @@ export function QuickOrder({
       const response = await fetch(orderEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: orderBody({
           quick: true,
           sellerMode: customer?.sellerMode,
           customer: {
@@ -196,6 +197,7 @@ export function QuickOrder({
         throw new Error(body?.error ?? `сервер ответил ${response.status}`);
       }
 
+      forgetOrderRequest();
       const accepted = (await response.json().catch(() => null)) as {
         id?: number;
       } | null;
@@ -552,7 +554,7 @@ function StaffOrder({
       const response = await fetch(orderEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: orderBody({
           quick: true,
           sellerMode: customer?.sellerMode,
           customer: {
@@ -584,6 +586,7 @@ function StaffOrder({
         error?: string;
       } | null;
       if (!response.ok) throw new Error(body?.error ?? `сервер ответил ${response.status}`);
+      forgetOrderRequest();
       setOrderNumber(body?.number ?? null);
       setStep("done");
     } catch (error) {

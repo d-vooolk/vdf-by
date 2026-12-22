@@ -24,8 +24,10 @@ if [ -n "$file" ] && command -v rclone >/dev/null 2>&1 && rclone listremotes | g
   if [ -d "$APP/var/frame-images" ] && [ -n "$(ls -A "$APP/var/frame-images")" ]; then
     rclone sync "$APP/var/frame-images" "$REMOTE/frame-images" --max-delete 50 "${RCLONE_FLAGS[@]}"
   fi
+  "$APP/deploy/backup-photos.sh"
   rclone cleanup "$REMOTE" --quiet 2>/dev/null || true
   echo "Отправлено в $REMOTE, там удалены копии базы старше $REMOTE_KEEP, фото рамок догружены"
 else
   echo "Внешнее хранилище не подключено (rclone remote ${remote_name}:) — копия только на сервере"
+  exit 1
 fi

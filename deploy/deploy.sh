@@ -132,28 +132,28 @@ fi
 rm -f /etc/cron.d/vdf-prices
 cat > /etc/cron.d/vdf-rates <<CRON
 SHELL=/bin/bash
-30 1 * * * root curl -s -X POST --max-time 300 -H "x-cron-key: \$(cat $APP/var/cron-key)" localhost:$PORT/api/cron/rates/ -o $APP/var/rates.log
+30 1 * * * root $APP/deploy/run-job.sh rates 1 $APP/deploy/cron-post.sh "/api/cron/rates/" 300 > $APP/var/rates.log
 CRON
 chmod 644 /etc/cron.d/vdf-rates
 
 echo "==> Новогоднее оформление: включение и выключение по датам из настроек"
 cat > /etc/cron.d/vdf-holiday <<CRON
 SHELL=/bin/bash
-5 * * * * root curl -s -X POST --max-time 120 -H "x-cron-key: \$(cat $APP/var/cron-key)" localhost:$PORT/api/cron/holiday/ -o $APP/var/holiday.log
+5 * * * * root $APP/deploy/run-job.sh holiday 2 $APP/deploy/cron-post.sh "/api/cron/holiday/" 120 > $APP/var/holiday.log
 CRON
 chmod 644 /etc/cron.d/vdf-holiday
 
 echo "==> Ежедневная копия базы"
 cat > /etc/cron.d/vdf-backup <<CRON
 SHELL=/bin/bash
-40 3 * * * root bash $APP/deploy/backup.sh >> $APP/var/backup.log 2>&1
+40 3 * * * root $APP/deploy/run-job.sh backup 1 bash $APP/deploy/backup.sh >> $APP/var/backup.log 2>&1
 CRON
 chmod 644 /etc/cron.d/vdf-backup
 
 echo "==> Удаление фото, не используемых 7 дней"
 cat > /etc/cron.d/vdf-images <<CRON
 SHELL=/bin/bash
-20 4 * * * root curl -s -X POST --max-time 600 -H "x-cron-key: \$(cat $APP/var/cron-key)" localhost:$PORT/api/cron/images/ -o $APP/var/images-cleanup.log
+20 4 * * * root $APP/deploy/run-job.sh images 1 $APP/deploy/cron-post.sh "/api/cron/images/" 600 > $APP/var/images-cleanup.log
 CRON
 chmod 644 /etc/cron.d/vdf-images
 
@@ -167,9 +167,23 @@ chmod 644 /etc/cron.d/vdf-panic
 echo "==> Досылка заказов сотрудников в CRM"
 cat > /etc/cron.d/vdf-crm <<CRON
 SHELL=/bin/bash
-*/5 * * * * root curl -s -X POST --max-time 120 -H "x-cron-key: \$(cat $APP/var/cron-key)" localhost:$PORT/api/cron/crm/ -o $APP/var/crm-sync.log
+*/5 * * * * root $APP/deploy/run-job.sh crm 3 $APP/deploy/cron-post.sh "/api/cron/crm/" 120 > $APP/var/crm-sync.log
 CRON
 chmod 644 /etc/cron.d/vdf-crm
+
+echo "==> Досылка в Telegram заказов, о которых он не узнал"
+cat > /etc/cron.d/vdf-telegram <<CRON
+SHELL=/bin/bash
+*/5 * * * * root $APP/deploy/run-job.sh telegram 3 $APP/deploy/cron-post.sh "/api/cron/telegram/" 120 > $APP/var/telegram-resend.log
+CRON
+chmod 644 /etc/cron.d/vdf-telegram
+
+echo "==> Проверка сайта, сертификата и места на диске"
+cat > /etc/cron.d/vdf-health <<CRON
+SHELL=/bin/bash
+*/5 * * * * root $APP/deploy/run-job.sh health 2 $APP/deploy/health.sh > $APP/var/health.log
+CRON
+chmod 644 /etc/cron.d/vdf-health
 
 rm -f /etc/cron.d/vdf-frame-split
 
@@ -178,16 +192,16 @@ rm -f /etc/cron.d/vdf-business-posts
 echo "==> SEO-сводка: поиск каждое утро, конкуренты по понедельникам, ответы нейросетей в первую субботу месяца"
 cat > /etc/cron.d/vdf-seo <<CRON
 SHELL=/bin/bash
-20 6 * * * root curl -s -X POST --max-time 600 -H "x-cron-key: \$(cat $APP/var/cron-key)" "localhost:$PORT/api/cron/seo/?kind=search" -o $APP/var/seo-search.log
-0 5 * * 1 root curl -s -X POST --max-time 1800 -H "x-cron-key: \$(cat $APP/var/cron-key)" "localhost:$PORT/api/cron/seo/?kind=competitors" -o $APP/var/seo-competitors.log
-0 10 1-7 * * root [ "\$(date +\%u)" = 6 ] && curl -s -X POST --max-time 60 -H "x-cron-key: \$(cat $APP/var/cron-key)" "localhost:$PORT/api/cron/seo/?kind=ai" -o $APP/var/seo-ai.log
+20 6 * * * root $APP/deploy/run-job.sh seo-search 2 $APP/deploy/cron-post.sh "/api/cron/seo/?kind=search" 600 > $APP/var/seo-search.log
+0 5 * * 1 root $APP/deploy/run-job.sh seo-competitors 1 $APP/deploy/cron-post.sh "/api/cron/seo/?kind=competitors" 1800 > $APP/var/seo-competitors.log
+0 10 1-7 * * root [ "\$(date +\%u)" = 6 ] && $APP/deploy/run-job.sh seo-ai 1 $APP/deploy/cron-post.sh "/api/cron/seo/?kind=ai" 60 > $APP/var/seo-ai.log
 CRON
 chmod 644 /etc/cron.d/vdf-seo
 
 echo "==> AI-SEO: заходы ИИ-ботов по логам nginx каждое утро"
 cat > /etc/cron.d/vdf-ai-seo <<CRON
 SHELL=/bin/bash
-10 7 * * * root cd $APP && docker compose run --rm --no-deps tools node scripts/ai-seo-collect.mjs >> $APP/var/ai-seo.log 2>&1
+10 7 * * * root cd $APP && $APP/deploy/run-job.sh ai-seo 2 docker compose run --rm --no-deps tools node scripts/ai-seo-collect.mjs >> $APP/var/ai-seo.log 2>&1
 CRON
 chmod 644 /etc/cron.d/vdf-ai-seo
 

@@ -1,13 +1,17 @@
 # Next.js 16 — выжимка под этот проект
 
-Составлено по `node_modules/next/dist/docs/` для **next 16.3.2 / react 19.2.8**.
+Составлено по `node_modules/next/dist/docs/` для **next 16.5.3 / react 19.2.8**.
 Цель — не перечитывать 3 МБ официальных доков в каждой сессии. Здесь только то,
 что реально касается этого репозитория.
 
 Если правишь что-то за пределами этого списка (Cache Components, PPR, i18n,
 next/font, parallel routes, MDX, тесты) — иди в первоисточник:
-`node_modules/next/dist/docs/01-app/...`. Актуализировать этот файл при
+`node_modules/next/dist/docs/app/...`. Актуализировать этот файл при
 обновлении `next`.
+
+С 16.4 документация лежит в `docs/app/`, а не в `docs/01-app/`. Обновление
+16.3.2 → 16.5.3 правок в коде не потребовало: новое в 16.4–16.5 — это
+необязательные настройки и значения `prefetch="shell" | "prefetch" | "navigation"`.
 
 ---
 
@@ -304,7 +308,7 @@ path.join(/*turbopackIgnore: true*/ process.cwd(), "scripts", "ml-worker.mjs")
 
 ## 12. Куда идти за подробностями
 
-`node_modules/next/dist/docs/01-app/`:
+`node_modules/next/dist/docs/app/`:
 
 - `02-guides/upgrading/version-16.md` — полный список breaking changes
 - `02-guides/caching-without-cache-components.md` — наша модель кеширования
