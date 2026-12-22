@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { invalidateCatalog } from "@/lib/catalog";
 import { revalidateSite } from "@/lib/revalidate";
 import { saveSite } from "@/lib/site-store";
@@ -24,7 +26,7 @@ import {
   type SmsSettings,
 } from "@/lib/sms";
 import { normalizePhone } from "@/lib/phone";
-import { requireAdmin } from "@/lib/auth";
+import { listAdmins, requireAdmin, saveManagers } from "@/lib/auth";
 import { fail, type FormState, ok, toState } from "./form-state";
 
 /* ------------------------------------------------------------------ */
@@ -40,6 +42,28 @@ export async function saveSiteAction(input: unknown): Promise<FormState> {
   invalidateCatalog();
   revalidateSite();
 
+  return ok();
+}
+
+export async function saveManagersAction(input: unknown): Promise<FormState> {
+  const admin = await requireAdmin();
+  if (admin.role !== "owner") return fail(["Менять доступ может только создатель"]);
+  if (!Array.isArray(input) || input.length > 50) return fail(["Некорректный список"]);
+
+  const taken = new Set(listAdmins().filter((person) => person.role === "owner").map((person) => person.phone));
+  const managers: Array<{ phone: string; name: string }> = [];
+  for (const [index, raw] of input.entries()) {
+    const entry = (raw ?? {}) as Record<string, unknown>;
+    const name = typeof entry.name === "string" ? entry.name.trim().slice(0, 60) : "";
+    const phone = typeof entry.phone === "string" ? normalizePhone(entry.phone) : null;
+    if (!name) return fail([`Менеджер ${index + 1}: укажите имя`]);
+    if (!phone) return fail([`${name}: введите номер полностью, например +375 29 123-45-67`]);
+    if (taken.has(phone)) return fail([`${name}: этот номер уже есть в списке`]);
+    taken.add(phone);
+    managers.push({ phone, name });
+  }
+  saveManagers(managers);
+  revalidatePath("/admin/settings/access");
   return ok();
 }
 

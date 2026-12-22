@@ -19,6 +19,7 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 import { addLedgerEntryAction, deleteLedgerEntryAction, updateLedgerEntryAction } from "@/app/admin/accounting-actions";
 import { loginAction, type LoginState } from "@/app/admin/auth-actions";
+import { saveManagersAction } from "@/app/admin/settings-actions";
 import { cashMonth } from "@/lib/accounting";
 import { getAdmin } from "@/lib/auth";
 import { verifyCode } from "@/lib/customers";
@@ -60,6 +61,7 @@ beforeEach(() => {
   for (const table of ["sessions", "users", "sms_codes", "debt_payments", "debts", "ledger_writeoffs"]) {
     db.prepare(`DELETE FROM ${table}`).run();
   }
+  db.prepare("DELETE FROM settings WHERE key = 'admin:users'").run();
   saveSmsSettings({ enabled: true, token: "test" });
   vi.stubGlobal("fetch", async (url: string) => {
     const query = new URL(url).searchParams;
@@ -142,6 +144,44 @@ describe("старые сессии", () => {
     expect(await getAdmin()).not.toBeNull();
     process.env.ADMIN_USERS = `${OWNER}:owner:Хозяин`;
     expect(await getAdmin()).toBeNull();
+  });
+});
+
+describe("список доступа", () => {
+  const NEWCOMER = "+375 44 000-01-04";
+
+  it("создатель добавляет менеджера, и тот входит", async () => {
+    await signIn(OWNER);
+    expect((await saveManagersAction([{ name: "Новый", phone: NEWCOMER }])).ok).toBe(true);
+    await signIn("375440000104");
+    expect(await getAdmin()).toMatchObject({ name: "Новый", role: "manager" });
+  });
+
+  it("убранный менеджер сразу теряет вход, создатель остаётся", async () => {
+    await signIn(MANAGER);
+    const managerToken = jar.get("vdf_admin") ?? "";
+    await signIn(OWNER);
+    const ownerToken = jar.get("vdf_admin") ?? "";
+    expect((await saveManagersAction([])).ok).toBe(true);
+    jar.set("vdf_admin", managerToken);
+    expect(await getAdmin()).toBeNull();
+    jar.set("vdf_admin", ownerToken);
+    expect(await getAdmin()).toMatchObject({ role: "owner" });
+  });
+
+  it("менеджер список не меняет", async () => {
+    await signIn(MANAGER);
+    expect((await saveManagersAction([{ name: "Свой", phone: NEWCOMER }])).problems[0]).toContain("только создатель");
+    expect((await requestCode(NEWCOMER)).problem).toContain("нет доступа");
+  });
+
+  it("роль из запроса не учитывается, повторы и неполные номера отклоняются", async () => {
+    await signIn(OWNER);
+    expect((await saveManagersAction([{ name: "А", phone: OWNER }])).ok).toBe(false);
+    expect((await saveManagersAction([{ name: "А", phone: "123" }])).ok).toBe(false);
+    expect((await saveManagersAction([{ name: "А", phone: NEWCOMER, role: "owner" }])).ok).toBe(true);
+    await signIn("375440000104");
+    expect(await getAdmin()).toMatchObject({ role: "manager" });
   });
 });
 

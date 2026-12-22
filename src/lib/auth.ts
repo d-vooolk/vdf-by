@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { adminPeople, findAdminPerson, type AdminPerson, type AdminRole } from "./admin-access.mjs";
+import { adminPeople, findAdminPerson, saveAdminPeople, type AdminPerson, type AdminRole } from "./admin-access.mjs";
 import { excludeFromAnalytics, SIGNED_IN_COOKIE } from "./customer-auth";
 import { canSendCode, checkCode, issueCode, markCodeSent, markCodeUsed } from "./customers";
 import { getSite } from "./catalog";
@@ -24,7 +24,7 @@ export interface AdminUser {
 }
 
 export function hasAdmin(): boolean {
-  return adminPeople().length > 0;
+  return adminPeople(getDb()).length > 0;
 }
 
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
@@ -45,7 +45,7 @@ export type SentCode = { ok: true } | { ok: false; known: boolean; error: string
 export async function sendAdminCode(phone: string, ip: string): Promise<SentCode> {
   if (isLimited(ipKey(ip), IP_ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS)) return { ok: false, known: false, error: TOO_MANY };
   recordHit(ipKey(ip));
-  if (!findAdminPerson(phone)) return { ok: false, known: false, error: NO_ACCESS };
+  if (!findAdminPerson(getDb(), phone)) return { ok: false, known: false, error: NO_ACCESS };
 
   const allowed = canSendCode(phone, ip, "admin");
   if (!allowed.ok) return { ok: false, known: true, error: allowed.error };
@@ -70,12 +70,25 @@ export async function sendAdminCode(phone: string, ip: string): Promise<SentCode
 
 function closeForeignSessions(): void {
   const db = getDb();
-  const allowed = new Set(adminPeople().map((person) => person.phone));
+  const allowed = new Set(adminPeople(db).map((person) => person.phone));
   for (const user of db.prepare("SELECT id, login FROM users").all() as Array<{ id: number; login: string }>) {
     if (allowed.has(user.login)) continue;
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
     db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
   }
+}
+
+export function listAdmins(): AdminPerson[] {
+  return adminPeople(getDb());
+}
+
+export function saveManagers(managers: Array<Pick<AdminPerson, "phone" | "name">>): void {
+  const db = getDb();
+  db.transaction(() => {
+    const owners = adminPeople(db).filter((person) => person.role === "owner");
+    saveAdminPeople(db, [...owners, ...managers.map(({ phone, name }) => ({ phone, name, role: "manager" as const }))]);
+    closeForeignSessions();
+  })();
 }
 
 function touchUser(person: AdminPerson): number {
@@ -97,7 +110,7 @@ export async function loginWithCode(
   ip: string,
 ): Promise<LoginResult> {
   if (isLimited(ipKey(ip), IP_ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS)) return { ok: false, error: TOO_MANY };
-  const person = findAdminPerson(phone);
+  const person = findAdminPerson(getDb(), phone);
   if (!person) {
     recordHit(ipKey(ip));
     return { ok: false, error: NO_ACCESS };
@@ -184,7 +197,7 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
     return null;
   }
 
-  const person = findAdminPerson(row.login);
+  const person = findAdminPerson(getDb(), row.login);
   return person ? { id: row.id, ...person } : null;
 });
 

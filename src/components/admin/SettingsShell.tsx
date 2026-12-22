@@ -14,6 +14,7 @@ import {
   SparkIcon,
   SparkleListIcon,
   TruckIcon,
+  UserIcon,
 } from "@/components/icons";
 
 const INDEX = "/admin/settings/";
@@ -40,6 +41,7 @@ const GROUPS = [
   {
     label: "Админка",
     items: [
+      { href: "/admin/settings/access/", label: "Доступ", icon: UserIcon },
       { href: "/admin/settings/view/", label: "Вид админки", icon: GearIcon },
       { href: SECURITY_HREF, label: "Протокол AID", icon: ShieldIcon },
     ],
