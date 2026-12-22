@@ -30,10 +30,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (signedIn && isLogin) {
-    return NextResponse.redirect(new URL("/admin/", request.url));
-  }
-
   const response = NextResponse.next();
   if (signedIn && !request.cookies.has(NO_ANALYTICS_COOKIE)) {
     response.cookies.set(NO_ANALYTICS_COOKIE, "1", {

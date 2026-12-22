@@ -369,6 +369,21 @@ export function updateLedgerEntry(id: number, update: LedgerEntryUpdate): string
   return [];
 }
 
+export function removesExpense(id: number): boolean {
+  const row = getDb()
+    .prepare(
+      `SELECT 1 FROM ledger_writeoffs w
+        WHERE w.kind = 'out'
+          AND (w.id = @id OR w.id IN (
+            SELECT entry_id FROM debt_payments WHERE capital_entry_id = @id
+            UNION SELECT capital_entry_id FROM debt_payments WHERE entry_id = @id
+          ))
+        LIMIT 1`,
+    )
+    .get({ id });
+  return Boolean(row);
+}
+
 export function deleteLedgerEntry(id: number): void {
   const db = getDb();
   db.transaction(() => {

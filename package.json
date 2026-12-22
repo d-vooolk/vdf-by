@@ -12,7 +12,7 @@
     "import-cars": "node scripts/import-cars.mjs",
     "bamper-models": "node scripts/bamper-models.mjs",
     "kufar-models": "node scripts/kufar-models.mjs",
-    "admin": "node scripts/admin.mjs",
+    "admin": "node --env-file-if-exists=.env scripts/admin.mjs",
     "backup": "node scripts/backup.mjs",
     "icons": "node scripts/make-icons.mjs",
     "lint": "eslint",

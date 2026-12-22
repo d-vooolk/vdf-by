@@ -19,7 +19,7 @@ import { bottomNavLinks, isGroup, MOBILE_GROUPS, NAV, type NavGroup, type NavLin
 
 interface AdminNavProps {
   siteName: string;
-  login: string;
+  account: string;
   newOrders: number;
   pendingWholesale: number;
   openService: number;
@@ -30,7 +30,7 @@ interface AdminNavProps {
 
 export function AdminNav({
   siteName,
-  login,
+  account,
   newOrders,
   pendingWholesale,
   openService,
@@ -165,7 +165,7 @@ export function AdminNav({
 
   const links = NAV.map((item) => (isGroup(item) ? renderGroup(item) : renderLink(item, false)));
 
-  const account = (
+  const accountLinks = (
     <div className="flex flex-wrap items-center gap-2">
       <a
         href="/"
@@ -175,7 +175,7 @@ export function AdminNav({
       >
         Открыть сайт ↗
       </a>
-      <span className="text-xs text-brand-300">{login}</span>
+      <span className="text-xs text-brand-300">{account}</span>
       <form action={logoutAction} className="ml-auto">
         <button type="submit" className="btn-ghost px-3 py-1.5 text-xs">
           Выйти
@@ -194,7 +194,7 @@ export function AdminNav({
           {themeButton}
         </div>
         <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4">{links}</nav>
-        <div className="border-t border-brand-100 px-4 py-3">{account}</div>
+        <div className="border-t border-brand-100 px-4 py-3">{accountLinks}</div>
       </aside>
 
       <header className="sticky top-0 z-40 border-b border-brand-100 bg-white/95 backdrop-blur lg:hidden">
@@ -250,7 +250,7 @@ export function AdminNav({
             </div>
           ))}
         </nav>
-        <div className="mt-3 border-t border-brand-100 px-3 pt-3">{account}</div>
+        <div className="mt-3 border-t border-brand-100 px-3 pt-3">{accountLinks}</div>
       </div>
 
       <nav aria-label="Основные разделы" className="admin-bottom-nav lg:hidden">

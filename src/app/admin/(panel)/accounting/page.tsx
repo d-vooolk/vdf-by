@@ -56,7 +56,7 @@ function formatDay(timestamp: number): string {
 }
 
 export default async function AccountingPage({ searchParams }: PageProps) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const params = await searchParams;
   const lite = isLiteMode();
   const tabs = lite ? LITE_TABS : FULL_TABS;
@@ -100,6 +100,7 @@ export default async function AccountingPage({ searchParams }: PageProps) {
           month={month}
           view={params.view === "expenses" ? "expenses" : "income"}
           price={price}
+          owner={admin.role === "owner"}
         />
       )}
       {tab === "rs" && <RsTab year={year} month={month} price={price} lite={lite} />}
@@ -135,11 +136,13 @@ function CashflowTab({
   month,
   view,
   price,
+  owner,
 }: {
   year: number;
   month: number;
   view: CashView;
   price: (value: number) => string;
+  owner: boolean;
 }) {
   const balance = ledgerBalance();
   const cash = cashMonth(year, month);
@@ -244,7 +247,7 @@ function CashflowTab({
                   </td>
                   <td className={`whitespace-nowrap ${TD} text-brand-500`}>{entry.person || "—"}</td>
                   <td className="px-2 py-1 text-right">
-                    <LedgerEntryActions entry={entry} categories={categories} />
+                    {owner && <LedgerEntryActions entry={entry} categories={categories} />}
                   </td>
                 </tr>
               ))}

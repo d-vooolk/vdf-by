@@ -291,13 +291,5 @@ for (const counter of ["catalog", "images"]) {
   ).run(`counter:${counter}`);
 }
 
-const admins = db.prepare("SELECT COUNT(*) AS n FROM users").get().n;
-if (admins === 0) {
-  console.log(
-    "\n[import] Администратор ещё не создан. Заведите его:\n" +
-      "         npm run admin -- --login ваш-логин\n",
-  );
-}
-
 db.close();
 console.log("[import] готово.");

@@ -4,138 +4,112 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { adminPeople, findAdminPerson, type AdminPerson, type AdminRole } from "./admin-access.mjs";
 import { excludeFromAnalytics, SIGNED_IN_COOKIE } from "./customer-auth";
+import { canSendCode, checkCode, issueCode, markCodeSent, markCodeUsed } from "./customers";
+import { getSite } from "./catalog";
 import { getDb } from "./db";
-import { clearHits, isLimited, recordHit } from "./rate-limit";
-// Формат хеша описан один раз в password.mjs — оттуда же его берёт
-// scripts/admin.mjs, который заводит администратора на сервере.
-import { hashPassword, verifyPassword } from "./password.mjs";
-
-export { hashPassword, verifyPassword };
-
-/**
- * Вход в админку.
- *
- * Своя реализация вместо готовой библиотеки — потому что задача ровно одна:
- * пустить в админку владельца магазина. Внешних провайдеров, регистрации,
- * подтверждения почты и восстановления пароля здесь нет и не планируется, а
- * любая auth-библиотека тянет их за собой вместе со своей моделью данных.
- *
- * Как это устроено:
- *
- *   пароль   — scrypt со случайной солью; в базе только хеш;
- *   сессия   — 32 случайных байта в httpOnly-куке, в базе лежит её sha256.
- *
- * Хеш токена, а не сам токен, лежит в базе намеренно: если дамп базы утечёт,
- * из него нельзя собрать рабочую куку и зайти под чужой сессией.
- */
+import { isLimited, recordHit } from "./rate-limit";
+import { getSmsSettings, renderTemplate, sendSms, SmsError, smsConfigured } from "./sms";
 
 const COOKIE = "vdf_admin";
 const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
 
-/* ------------------------------------------------------------------ */
-/* Пользователи                                                        */
-/* ------------------------------------------------------------------ */
-
 export interface AdminUser {
   id: number;
-  login: string;
+  phone: string;
+  name: string;
+  role: AdminRole;
 }
 
 export function hasAdmin(): boolean {
-  const row = getDb().prepare("SELECT COUNT(*) AS n FROM users").get() as {
-    n: number;
-  };
-  return row.n > 0;
+  return adminPeople().length > 0;
 }
-
-export function createAdmin(login: string, password: string): void {
-  getDb()
-    .prepare(
-      "INSERT INTO users (login, password_hash, created_at) VALUES (?, ?, ?)",
-    )
-    .run(login.trim().toLowerCase(), hashPassword(password), Date.now());
-}
-
-export function setPassword(login: string, password: string): boolean {
-  const result = getDb()
-    .prepare("UPDATE users SET password_hash = ? WHERE login = ?")
-    .run(hashPassword(password), login.trim().toLowerCase());
-  return result.changes > 0;
-}
-
-/* ------------------------------------------------------------------ */
-/* Защита от подбора пароля                                            */
-/* ------------------------------------------------------------------ */
 
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-const ATTEMPT_LIMIT = 10;
 const IP_ATTEMPT_LIMIT = 30;
+const NO_ACCESS = "У этого номера нет доступа в админку";
+const TOO_MANY = "Слишком много попыток. Подождите 15 минут.";
 
-const loginKey = (ip: string, login: string) => `admin-login:${ip}:${login}`;
 const ipKey = (ip: string) => `admin-login-ip:${ip}`;
-
-/* ------------------------------------------------------------------ */
-/* Сессии                                                              */
-/* ------------------------------------------------------------------ */
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-/**
- * Хеш несуществующего пароля. Считается один раз при старте, чтобы попытка
- * входа под несуществующим логином занимала столько же времени, сколько под
- * существующим.
- */
-const DUMMY_HASH = hashPassword(crypto.randomBytes(32).toString("hex"));
+export type LoginResult = { ok: true } | { ok: false; error: string };
 
-export type LoginResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type SentCode = { ok: true } | { ok: false; known: boolean; error: string };
 
-/**
- * Проверяет логин с паролем и ставит куку. Вызывается из Server Action,
- * поэтому имеет право писать куки.
- */
-export async function login(
-  login: string,
-  password: string,
+export async function sendAdminCode(phone: string, ip: string): Promise<SentCode> {
+  if (isLimited(ipKey(ip), IP_ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS)) return { ok: false, known: false, error: TOO_MANY };
+  recordHit(ipKey(ip));
+  if (!findAdminPerson(phone)) return { ok: false, known: false, error: NO_ACCESS };
+
+  const allowed = canSendCode(phone, ip, "admin");
+  if (!allowed.ok) return { ok: false, known: true, error: allowed.error };
+
+  const { id, code } = issueCode(phone, "admin", ip);
+  if (!smsConfigured() && process.env.NODE_ENV !== "production") {
+    console.log(`[admin] SMS не настроены, код для ${phone}: ${code}`);
+    markCodeSent(id, null);
+    return { ok: true };
+  }
+  try {
+    await sendSms(phone, renderTemplate(getSmsSettings().codeTemplate, { code, siteName: getSite().name }));
+    markCodeSent(id, null);
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof SmsError ? error.message : "ошибка отправки";
+    markCodeSent(id, message);
+    console.error(`[admin] SMS с кодом не ушло: ${message}`);
+    return { ok: false, known: true, error: "Не удалось отправить SMS. Попробуйте ещё раз через минуту" };
+  }
+}
+
+function closeForeignSessions(): void {
+  const db = getDb();
+  const allowed = new Set(adminPeople().map((person) => person.phone));
+  for (const user of db.prepare("SELECT id, login FROM users").all() as Array<{ id: number; login: string }>) {
+    if (allowed.has(user.login)) continue;
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+    db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
+  }
+}
+
+function touchUser(person: AdminPerson): number {
+  const now = Date.now();
+  const row = getDb()
+    .prepare(
+      `INSERT INTO users (login, password_hash, created_at, last_login_at) VALUES (?, '', ?, ?)
+       ON CONFLICT(login) DO UPDATE SET last_login_at = excluded.last_login_at
+       RETURNING id`,
+    )
+    .get(person.phone, now, now) as { id: number };
+  return row.id;
+}
+
+export async function loginWithCode(
+  phone: string,
+  code: string,
   userAgent: string,
   ip: string,
 ): Promise<LoginResult> {
-  const key = login.trim().toLowerCase();
-
-  if (
-    isLimited(loginKey(ip, key), ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS) ||
-    isLimited(ipKey(ip), IP_ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS)
-  ) {
-    return {
-      ok: false,
-      error: "Слишком много попыток. Подождите 15 минут.",
-    };
-  }
-
-  const user = getDb()
-    .prepare("SELECT id, login, password_hash FROM users WHERE login = ?")
-    .get(key) as
-    | { id: number; login: string; password_hash: string }
-    | undefined;
-
-  // Пароль проверяем даже когда пользователя нет: иначе несуществующий логин
-  // отвечает мгновенно, а существующий — через 100 мс, и по этой разнице
-  // логин можно угадать. Хеш-пустышка посчитан заранее — считать его здесь
-  // значило бы выполнить scrypt дважды и создать ту же утечку наоборот.
-  const valid = verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
-
-  if (!user || !valid) {
-    recordHit(loginKey(ip, key));
+  if (isLimited(ipKey(ip), IP_ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS)) return { ok: false, error: TOO_MANY };
+  const person = findAdminPerson(phone);
+  if (!person) {
     recordHit(ipKey(ip));
-    return { ok: false, error: "Неверный логин или пароль" };
+    return { ok: false, error: NO_ACCESS };
   }
-
-  clearHits(loginKey(ip, key));
+  const checked = checkCode(phone, code, "admin");
+  if (!checked.ok) {
+    recordHit(ipKey(ip));
+    return checked;
+  }
+  markCodeUsed(checked.id);
+  closeForeignSessions();
+  const userId = touchUser(person);
 
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = Date.now() + SESSION_MS;
@@ -144,11 +118,7 @@ export async function login(
   db.prepare(
     `INSERT INTO sessions (token_hash, user_id, created_at, expires_at, user_agent)
      VALUES (?, ?, ?, ?, ?)`,
-  ).run(hashToken(token), user.id, Date.now(), expiresAt, userAgent.slice(0, 300));
-  db.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").run(
-    Date.now(),
-    user.id,
-  );
+  ).run(hashToken(token), userId, Date.now(), expiresAt, userAgent.slice(0, 300));
 
   // Заодно подчищаем протухшие сессии — отдельная задача по расписанию ради
   // одной строчки не нужна.
@@ -214,7 +184,8 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
     return null;
   }
 
-  return { id: row.id, login: row.login };
+  const person = findAdminPerson(row.login);
+  return person ? { id: row.id, ...person } : null;
 });
 
 /**

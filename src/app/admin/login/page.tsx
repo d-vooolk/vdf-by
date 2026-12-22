@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { LoginForm } from "@/components/admin/LoginForm";
-import { hasAdmin } from "@/lib/auth";
+import { getAdmin, hasAdmin } from "@/lib/auth";
 import { getSite } from "@/lib/catalog";
 
 /**
@@ -28,6 +29,7 @@ interface PageProps {
 
 export default async function LoginPage({ searchParams }: PageProps) {
   const { next } = await searchParams;
+  if (await getAdmin()) redirect(next && /^\/admin(\/|$)/.test(next) ? next : "/admin/");
   const site = getSite();
   const ready = hasAdmin();
 
@@ -46,16 +48,12 @@ export default async function LoginPage({ searchParams }: PageProps) {
         ) : (
           <div className="card p-5 text-sm leading-relaxed text-brand-600">
             <p className="mb-3 font-semibold text-brand-900">
-              Администратор ещё не заведён
+              Доступ ещё не настроен
             </p>
-            <p>Выполните на сервере, в папке с сайтом:</p>
+            <p>Перечислите номера в файле .env и перезапустите сайт:</p>
             <pre className="mt-3 overflow-x-auto rounded-xl bg-brand-900 px-4 py-3 text-xs text-brand-100">
-              npm run admin -- --login ваш-логин
+              ADMIN_USERS=375291234567:owner:Имя
             </pre>
-            <p className="mt-3 text-brand-500">
-              Команда спросит пароль и заведёт учётную запись. После этого
-              обновите страницу.
-            </p>
           </div>
         )}
 

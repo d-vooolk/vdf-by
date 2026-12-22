@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "SMS" };
 const PURPOSES: Record<string, string> = {
   register: "регистрация",
   login: "вход",
+  admin: "вход в админку",
 };
 
 function time(timestamp: number): string {

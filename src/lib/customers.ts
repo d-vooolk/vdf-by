@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 
+import { codeHash, newCode } from "./admin-access.mjs";
 import { getDb } from "./db";
 import { localPart } from "./phone";
 import type { OrderStatus } from "./order-types";
@@ -8,7 +9,8 @@ import { toWholesaleTier, type WholesaleTier } from "./wholesale-tiers";
 
 export type CustomerKind = "retail" | "wholesale";
 export type WholesaleStatus = "none" | "pending" | "approved" | "rejected";
-export type CodePurpose = "register" | "login";
+export type CodePurpose = "register" | "login" | "admin";
+export type CodeAudience = "site" | "admin";
 export type CookieConsent = "" | "yes" | "no";
 
 export const WHOLESALE_LABELS: Record<WholesaleStatus, string> = {
@@ -127,24 +129,31 @@ export function wholesaleTierOf(customer: Customer | null): WholesaleTier {
 
 export type CodeCheck = { ok: true } | { ok: false; error: string; retryIn?: number };
 
-export function canSendCode(phone: string, ip: string): CodeCheck {
+const AUDIENCE_SQL: Record<CodeAudience, string> = {
+  site: "purpose != 'admin'",
+  admin: "purpose = 'admin'",
+};
+
+export function canSendCode(phone: string, ip: string, audience: CodeAudience = "site"): CodeCheck {
   const db = getDb();
   const now = Date.now();
   const last = db
-    .prepare("SELECT created_at FROM sms_codes WHERE phone = ? ORDER BY created_at DESC LIMIT 1")
+    .prepare(
+      `SELECT created_at FROM sms_codes WHERE phone = ? AND ${AUDIENCE_SQL[audience]} ORDER BY created_at DESC LIMIT 1`,
+    )
     .get(phone) as { created_at: number } | undefined;
   if (last && now - last.created_at < RESEND_AFTER_MS) {
     const retryIn = Math.ceil((RESEND_AFTER_MS - (now - last.created_at)) / 1000);
     return { ok: false, error: `Код уже отправлен. Повторить можно через ${retryIn} с`, retryIn };
   }
   const byPhone = db
-    .prepare("SELECT COUNT(*) AS n FROM sms_codes WHERE phone = ? AND created_at > ?")
+    .prepare(`SELECT COUNT(*) AS n FROM sms_codes WHERE phone = ? AND ${AUDIENCE_SQL[audience]} AND created_at > ?`)
     .get(phone, now - HOUR_MS) as { n: number };
   if (byPhone.n >= PHONE_HOURLY) {
     return { ok: false, error: "Слишком много кодов на этот номер. Попробуйте через час" };
   }
   const byIp = db
-    .prepare("SELECT COUNT(*) AS n FROM sms_codes WHERE ip = ? AND created_at > ?")
+    .prepare(`SELECT COUNT(*) AS n FROM sms_codes WHERE ip = ? AND ${AUDIENCE_SQL[audience]} AND created_at > ?`)
     .get(ip, now - HOUR_MS) as { n: number };
   if (byIp.n >= IP_HOURLY) {
     return { ok: false, error: "Слишком много запросов кода. Попробуйте позже" };
@@ -158,14 +167,14 @@ export function issueCode(
   ip: string,
   payload: Registration | null = null,
 ): { id: number; code: string } {
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = newCode();
   const now = Date.now();
   const result = getDb()
     .prepare(
       `INSERT INTO sms_codes (phone, purpose, code_hash, payload, ip, created_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(phone, purpose, hashSecret(`${phone}:${code}`), JSON.stringify(payload), ip, now, now + CODE_TTL_MS);
+    .run(phone, purpose, codeHash(phone, code), JSON.stringify(payload), ip, now, now + CODE_TTL_MS);
   getDb().prepare("DELETE FROM sms_codes WHERE created_at < ?").run(now - 30 * 24 * HOUR_MS);
   return { id: Number(result.lastInsertRowid), code };
 }
@@ -204,12 +213,16 @@ export function createCustomer(phone: string, payload: Registration): Customer |
   return getCustomerById(Number(result.lastInsertRowid));
 }
 
-export function verifyCode(phone: string, code: string): VerifyResult {
+export type CheckedCode =
+  | { ok: true; id: number; purpose: CodePurpose; payload: string }
+  | { ok: false; error: string };
+
+export function checkCode(phone: string, code: string, audience: CodeAudience): CheckedCode {
   const db = getDb();
   const row = db
     .prepare(
       `SELECT id, purpose, code_hash, payload, attempts, used, expires_at
-         FROM sms_codes WHERE phone = ? AND sent = 1 ORDER BY created_at DESC LIMIT 1`,
+         FROM sms_codes WHERE phone = ? AND sent = 1 AND ${AUDIENCE_SQL[audience]} ORDER BY created_at DESC LIMIT 1`,
     )
     .get(phone) as
     | {
@@ -233,21 +246,33 @@ export function verifyCode(phone: string, code: string): VerifyResult {
   }
 
   const expected = Buffer.from(row.code_hash, "hex");
-  const actual = Buffer.from(hashSecret(`${phone}:${code.trim()}`), "hex");
+  const actual = Buffer.from(codeHash(phone, code.trim()), "hex");
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
     const left = MAX_ATTEMPTS - row.attempts - 1;
     return { ok: false, error: left > 0 ? `Неверный код. Осталось попыток: ${left}` : "Неверный код — запросите новый" };
   }
 
+  return { ok: true, id: row.id, purpose: row.purpose, payload: row.payload };
+}
+
+export function markCodeUsed(id: number): void {
+  getDb().prepare("UPDATE sms_codes SET used = 1 WHERE id = ?").run(id);
+}
+
+export function verifyCode(phone: string, code: string): VerifyResult {
+  const checked = checkCode(phone, code, "site");
+  if (!checked.ok) return checked;
+  const db = getDb();
+
   return db.transaction((): VerifyResult => {
-    db.prepare("UPDATE sms_codes SET used = 1 WHERE id = ?").run(row.id);
+    markCodeUsed(checked.id);
     const existing = findCustomerByPhone(phone);
     if (existing) {
       db.prepare("UPDATE customers SET last_login_at = ? WHERE id = ?").run(Date.now(), existing.id);
       return { ok: true, customer: { ...existing, lastLoginAt: Date.now() }, created: false };
     }
-    if (row.purpose !== "register") return { ok: false, error: "Номер не зарегистрирован" };
-    const payload = JSON.parse(row.payload) as Partial<Registration> | null;
+    if (checked.purpose !== "register") return { ok: false, error: "Номер не зарегистрирован" };
+    const payload = JSON.parse(checked.payload) as Partial<Registration> | null;
     if (!payload?.name || !payload.kind) {
       return {
         ok: false,

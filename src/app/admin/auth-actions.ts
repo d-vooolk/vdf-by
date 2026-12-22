@@ -2,33 +2,40 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { login, logout } from "@/lib/auth";
+import { loginWithCode, logout, sendAdminCode } from "@/lib/auth";
 import { clientIp } from "@/lib/client-ip";
-import { fail, type FormState } from "./form-state";
+import { normalizePhone } from "@/lib/phone";
 
-/* ------------------------------------------------------------------ */
-/* Вход и выход                                                        */
-/* ------------------------------------------------------------------ */
+export interface LoginState {
+  step: "phone" | "code";
+  phone: string;
+  problem: string;
+}
 
-export async function loginAction(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const name = String(formData.get("login") ?? "");
-  const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "");
+export async function loginAction(_previous: LoginState, formData: FormData): Promise<LoginState> {
+  const intent = String(formData.get("intent") ?? "");
+  const typed = String(formData.get("phone") ?? "").trim();
+  if (intent === "change") return { step: "phone", phone: typed, problem: "" };
 
-  if (!name || !password) return fail(["Заполните логин и пароль"]);
+  const phone = normalizePhone(typed);
+  if (!phone) return { step: "phone", phone: typed, problem: "Введите номер полностью: +375 29 123-45-67" };
 
   const requestHeaders = await headers();
-  const userAgent = requestHeaders.get("user-agent") ?? "";
-  const result = await login(name, password, userAgent, clientIp(requestHeaders));
+  const ip = clientIp(requestHeaders);
 
-  if (!result.ok) return fail([result.error]);
+  if (intent !== "enter") {
+    const sent = await sendAdminCode(phone, ip);
+    if (sent.ok) return { step: "code", phone, problem: "" };
+    return sent.known ? { step: "code", phone, problem: sent.error } : { step: "phone", phone: typed, problem: sent.error };
+  }
 
-  // Возвращаем туда, откуда человека развернули на форму входа. Чужие адреса
-  // сюда подставить нельзя: берём только путь внутри админки.
-  redirect(next.startsWith("/admin") ? next : "/admin/");
+  const code = String(formData.get("code") ?? "").replace(/\D/g, "");
+  if (code.length !== 6) return { step: "code", phone, problem: "Введите шесть цифр из SMS" };
+  const result = await loginWithCode(phone, code, requestHeaders.get("user-agent") ?? "", ip);
+  if (!result.ok) return { step: "code", phone, problem: result.error };
+
+  const next = String(formData.get("next") ?? "");
+  redirect(/^\/admin(\/|$)/.test(next) ? next : "/admin/");
 }
 
 export async function logoutAction(): Promise<void> {

@@ -5,12 +5,14 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { fail, type FormState, ok } from "@/app/admin/form-state";
-import { addLedgerEntry, deleteLedgerEntry, updateLedgerEntry } from "@/lib/accounting";
+import { addLedgerEntry, deleteLedgerEntry, getLedgerEntry, removesExpense, updateLedgerEntry } from "@/lib/accounting";
 import { requireAdmin } from "@/lib/auth";
 import { syncCrm } from "@/lib/crm-sync";
 import { DEBT_CURRENCIES } from "@/lib/debt-types";
 import { createDebt, deleteDebt, payDebt, updateDebt } from "@/lib/debts";
 import { getEurRate, getUsdRate } from "@/lib/rates";
+
+const OWNER_ONLY = "Менять и удалять расходы может только создатель";
 
 const ACCOUNTING_PATH = "/admin/accounting";
 
@@ -102,13 +104,14 @@ export async function addLedgerEntryAction(input: unknown): Promise<FormState> {
   if (!parsed.success) return issues(parsed.error);
   const date = checkedTimestamp(parsed.data.date);
   if (date === null) return fail(["Некорректная дата"]);
-  addLedgerEntry({ ...parsed.data, date, person: admin.login });
+  addLedgerEntry({ ...parsed.data, date, person: admin.name });
   return done();
 }
 
 export async function updateLedgerEntryAction(id: number, input: unknown): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!validId(id)) return fail(["Запись не найдена"]);
+  if (admin.role !== "owner" && getLedgerEntry(id)?.kind === "out") return fail([OWNER_ONLY]);
   const parsed = entryUpdateSchema.safeParse(input);
   if (!parsed.success) return issues(parsed.error);
   const date = checkedTimestamp(parsed.data.date);
@@ -117,8 +120,9 @@ export async function updateLedgerEntryAction(id: number, input: unknown): Promi
 }
 
 export async function deleteLedgerEntryAction(id: number): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!validId(id)) return fail(["Запись не найдена"]);
+  if (admin.role !== "owner" && removesExpense(id)) return fail([OWNER_ONLY]);
   deleteLedgerEntry(id);
   after(syncCrm);
   return done();
@@ -150,7 +154,7 @@ export async function payDebtAction(id: number, input: unknown): Promise<FormSta
   if (!validId(id)) return fail(["Долг не найден"]);
   const parsed = debtPaymentSchema.safeParse(input);
   if (!parsed.success) return issues(parsed.error);
-  const problems = payDebt(id, parsed.data, admin.login);
+  const problems = payDebt(id, parsed.data, admin.name);
   if (!problems.length) after(syncCrm);
   return result(problems);
 }

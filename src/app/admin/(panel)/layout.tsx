@@ -8,6 +8,7 @@ import { ListMemory } from "@/components/admin/ListMemory";
 import { NavigationOverlay } from "@/components/admin/NavigationOverlay";
 import { ADMIN_THEME_COOKIE, BOTTOM_NAV_COOKIE, parseAdminTheme, parseBottomNav } from "@/lib/admin-prefs";
 import { countOpenServiceRequests } from "@/lib/service";
+import { adminRoleName } from "@/lib/admin-access.mjs";
 import { requireAdmin } from "@/lib/auth";
 import { getSite } from "@/lib/catalog";
 import { countPendingWholesale } from "@/lib/customers";
@@ -44,7 +45,7 @@ export default async function PanelLayout({
       <AdminRootTheme theme={theme} />
       <AdminNav
         siteName={site.name}
-        login={admin.login}
+        account={[...new Set([admin.name, adminRoleName(admin.role)])].join(" · ")}
         newOrders={countNewOrders()}
         pendingWholesale={countPendingWholesale()}
         openService={countOpenServiceRequests()}
