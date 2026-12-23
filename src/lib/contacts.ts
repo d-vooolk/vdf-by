@@ -166,6 +166,11 @@ export function productMessage(
     .join("\n");
 }
 
+export function articleFitMessage(site: Site, article: { title: string; slug: string }): string {
+  const url = `${site.url.replace(/\/+$/, "")}/stati/${article.slug}/`;
+  return [`Здравствуйте! Читаю статью «${article.title}». Подскажите, что подойдёт на мою машину`, "VIN: ", url].join("\n");
+}
+
 export function fitCheckMessage(site: Site, product: { title: string; slug: string }): string {
   const url = `${site.url.replace(/\/+$/, "")}/product/${product.slug}/`;
   return [`Здравствуйте! Подойдёт ли «${product.title}» на мою машину?`, "VIN: ", url].join("\n");

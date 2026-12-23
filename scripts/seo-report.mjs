@@ -3,12 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import Database from "better-sqlite3";
+
 import { env } from "../src/lib/env.mjs";
 import { collectSearch, isoDay } from "../src/lib/seo-collect.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SECRETS_DIR = env("SEO_SECRETS_DIR", path.join(ROOT, "var"));
 const OUT_DIR = env("SEO_REPORT_DIR", path.join(ROOT, "var", "seo"));
+const DB_PATH = env("DATABASE_PATH", path.join(ROOT, "var", "shop.db"));
 const PERIOD_DAYS = 28;
 const GSC_LAG_DAYS = 3;
 
@@ -374,7 +377,7 @@ function metrikaSection(result) {
   lines.push(table(headers, metrikaRows(data.devices).map((row) => behaviourRow(row, undefined))));
 
   if (data.goalsBySource && data.goals.length) {
-    lines.push(`### Цели по источникам\n`);
+    lines.push(`### Цели по источникам — последний значимый источник\n`);
     lines.push(
       table(
         ["Источник", "Визиты", ...data.goals.map((goal) => goal.name)],
@@ -385,6 +388,36 @@ function metrikaSection(result) {
     lines.push(`### Цели\n\n_целей в счётчике нет_\n`);
   }
   return lines.join("\n");
+}
+
+function customerOrders() {
+  const to = Date.now();
+  const from = to - PERIOD_DAYS * 24 * 60 * 60 * 1000;
+  try {
+    const db = new Database(DB_PATH, { readonly: true, fileMustExist: true });
+    const rows = db
+      .prepare(
+        `SELECT COALESCE(source, 'не известно') AS source, COUNT(*) AS orders,
+                SUM(status = 'cancelled') AS cancelled,
+                SUM(CASE WHEN status != 'cancelled' THEN total ELSE 0 END) AS revenue
+           FROM orders WHERE created_at >= ? AND created_at < ? AND staff = 0 AND seller_id IS NULL
+          GROUP BY 1 ORDER BY orders DESC`,
+      )
+      .all(from, to);
+    db.close();
+    return { ok: true, data: rows };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function ordersSection(result) {
+  const title = `## Заказы покупателей по источникам — база сайта, ${PERIOD_DAYS} дней\n`;
+  if (!result.ok) return `${title}\n${failed(result)}`;
+  return `${title}\nБез заказов сотрудников и продавцов. Источник — последний внешний переход за 30 дней.\n\n${table(
+    ["Источник", "Заказы", "Из них отменено", "Сумма без отменённых, р."],
+    result.data.map((row) => [row.source, number(row.orders), number(row.cancelled), number(row.revenue)]),
+  )}`;
 }
 
 const rawIndex = process.argv.indexOf("--raw");
@@ -400,6 +433,9 @@ for (const [name, result] of [["Search Console", google], ["Вебмастер",
   if (!result.ok) console.error(`[${name}] ${result.error}`);
 }
 
+const orders = customerOrders();
+if (!orders.ok) console.error(`[Заказы] ${orders.error}`);
+
 const today = isoDay(Date.now());
 const report = [
   `# SEO-сводка vdf.by — ${today}\n`,
@@ -407,13 +443,14 @@ const report = [
   googleSection(google),
   webmasterSection(webmaster),
   metrikaSection(metrika),
+  ordersSection(orders),
 ].join("\n");
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const reportPath = path.join(OUT_DIR, `report-${today}.md`);
 const rawPath = path.join(OUT_DIR, `raw-${today}.json`);
 fs.writeFileSync(reportPath, report);
-fs.writeFileSync(rawPath, JSON.stringify({ google, webmaster, metrika }, null, 2));
+fs.writeFileSync(rawPath, JSON.stringify({ google, webmaster, metrika, orders }, null, 2));
 
 console.log(`Отчёт: ${reportPath}`);
 console.log(`Сырые данные: ${rawPath}`);

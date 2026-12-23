@@ -255,6 +255,28 @@ async function collectWebmaster(token, hostId) {
   return { dates, summary, diagnostics, sitemaps, userSitemaps, queries, previousQueries, events, inSearch, queryHistory };
 }
 
+const REQUEST_GOAL_TYPES = ["e_purchase", "phone", "messenger", "form"];
+const REQUEST_ACTIONS = ["order", "fit_check", "product_messenger"];
+const GOAL_NAMES = {
+  e_purchase: "Покупка",
+  phone: "Клик по телефону",
+  messenger: "Переход в мессенджер",
+  form: "Любая форма, включая подбор по авто",
+  fit_check: "Спросили, подойдёт ли",
+  product_messenger: "Спросили о товаре",
+};
+
+function requestGoals(goals) {
+  const actionOf = (goal) =>
+    goal.type === "action" ? REQUEST_ACTIONS.find((name) => goal.conditions?.some((entry) => entry.url === name)) : undefined;
+  const order = [...REQUEST_ACTIONS, ...REQUEST_GOAL_TYPES];
+  return goals
+    .map((goal) => ({ goal, key: actionOf(goal) ?? (REQUEST_GOAL_TYPES.includes(goal.type) ? goal.type : undefined) }))
+    .filter(({ key }) => key && key !== "order")
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+    .map(({ goal, key }) => ({ id: goal.id, name: GOAL_NAMES[key], type: goal.type }));
+}
+
 async function collectMetrika(token, counter) {
   const headers = { authorization: `OAuth ${token}` };
   const month = periods(28, 1);
@@ -277,7 +299,7 @@ async function collectMetrika(token, counter) {
   const organic = "ym:s:lastTrafficSource=='organic'";
   const goals = await requestJson(`https://api-metrika.yandex.net/management/v1/counter/${counter}/goals`, {
     headers,
-  }).then((body) => (body.goals ?? []).slice(0, 5).map((goal) => ({ id: goal.id, name: goal.name, type: goal.type })));
+  }).then((body) => requestGoals(body.goals ?? []));
   const goalMetrics = goals.map((goal) => `ym:s:goal${goal.id}reaches`).join(",");
 
   const sources = await stat(month.current, { metrics: behaviour, dimensions: "ym:s:lastTrafficSource" });
@@ -300,7 +322,7 @@ async function collectMetrika(token, counter) {
   });
   const devices = await stat(month.current, { metrics: behaviour, dimensions: "ym:s:deviceCategory" });
   const goalsBySource = goalMetrics
-    ? await stat(month.current, { metrics: `ym:s:visits,${goalMetrics}`, dimensions: "ym:s:lastTrafficSource" })
+    ? await stat(month.current, { metrics: `ym:s:visits,${goalMetrics}`, dimensions: "ym:s:lastsignTrafficSource" })
     : null;
   const daily = await stat(history, {
     metrics: "ym:s:visits",

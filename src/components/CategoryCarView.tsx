@@ -6,6 +6,7 @@ import { GenerationList, ModelList } from "@/components/CarTiles";
 import { CatalogControls, type CatalogItem } from "@/components/CatalogControls";
 import { Faq } from "@/components/Faq";
 import { GenerationFit } from "@/components/GenerationFit";
+import { FrameHeadlightTable, FrameModelsTable } from "@/components/FrameGuide";
 import { FrameLenses } from "@/components/FrameLenses";
 import { JsonLd } from "@/components/JsonLd";
 import { ListingFacts } from "@/components/ListingFacts";
@@ -310,6 +311,10 @@ export function CategoryMarkView({ category, mark }: MarkScope) {
       )}
 
       {category.frameTypes && (
+        <FrameModelsTable category={category} mark={mark} currencySymbol={site.currencySymbol} />
+      )}
+
+      {category.frameTypes && (
         <FrameLenses
           lenses={lensesForFrames(products)}
           title={`Би-LED линзы для ${mark.name}`}
@@ -431,6 +436,10 @@ export function CategoryModelView({ category, mark, model }: ModelScope) {
         title={title}
         currencySymbol={site.currencySymbol}
       />
+
+      {category.frameTypes && (
+        <FrameHeadlightTable products={products} title={title} currencySymbol={site.currencySymbol} />
+      )}
 
       {carText && (
         <section className="prose-shop mt-14 max-w-3xl border-t border-brand-100 pt-10">

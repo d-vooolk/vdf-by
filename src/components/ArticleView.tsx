@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { ArticleFitCheck } from "@/components/ArticleFitCheck";
+import { CarPicker } from "@/components/CarPicker";
 import { Faq } from "@/components/Faq";
 import { Picture } from "@/components/Picture";
 import { ProductCard } from "@/components/ProductCard";
@@ -15,6 +17,8 @@ import {
 } from "@/lib/article-body";
 import { coverOf } from "@/lib/article-photos";
 import type { Article } from "@/lib/articles";
+import { pickerMarks } from "@/lib/car-picker";
+import { carsRoot } from "@/lib/car-types";
 import {
   categoryUrl,
   getCategoryById,
@@ -24,6 +28,7 @@ import {
   getSite,
   resolveSubcategory,
 } from "@/lib/catalog";
+import { articleFitMessage, getMessengers } from "@/lib/contacts";
 import { formatPrice, pluralize } from "@/lib/format";
 import { getImage } from "@/lib/images";
 import type { Category, Product } from "@/lib/schema";
@@ -31,6 +36,8 @@ import { SERVICE_SITE } from "@/lib/service-contacts";
 import { hasAnyInStock, hasPrice, priceRange } from "@/lib/variant";
 
 const LEAD_PRODUCTS = 3;
+const FRAMES_SLUG = "perehodnye-ramki";
+const LENSES_SLUG = "bi-led-moduli";
 const INLINE_LINK =
   "font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-700";
 
@@ -190,6 +197,39 @@ function SectionLink({ category }: { category: Category }) {
       </span>
       <span aria-hidden className="text-xl text-brand-700">→</span>
     </Link>
+  );
+}
+
+function pickerCategory(section: Category | undefined): Category | undefined {
+  if (!section) return undefined;
+  const root = section.parentId ? getCategoryById(section.parentId) : section;
+  if (root?.slug === LENSES_SLUG) return getCategoryBySlug(FRAMES_SLUG);
+  return root?.carFitment ? root : undefined;
+}
+
+function FitByCar({ article, section }: { article: Article; section: Category | undefined }) {
+  const category = pickerCategory(section);
+  const marks = pickerMarks(category?.id);
+  const channels = getMessengers(getSite(), articleFitMessage(getSite(), article));
+  if (!marks.length && !channels.length) return null;
+
+  return (
+    <section aria-label="Подбор по автомобилю" className="card mt-6 p-4 sm:p-5">
+      <p className="font-semibold text-brand-900">
+        {category ? `${category.name} на вашу машину` : "Детали для фар на вашу машину"}
+      </p>
+      <p className="mt-0.5 mb-3 text-sm text-brand-500">
+        Выберите марку — покажем, что есть, с ценами и наличием.
+      </p>
+      {marks.length > 0 && (
+        <CarPicker
+          marks={marks}
+          treeUrl={category ? `/car-tree/${category.slug}/` : undefined}
+          base={category ? carsRoot(category.slug) : undefined}
+        />
+      )}
+      <ArticleFitCheck channels={channels} article={article.slug} />
+    </section>
   );
 }
 
@@ -370,6 +410,8 @@ export function ArticleView({ article, preview = false }: ArticleViewProps) {
           <InlineProducts products={leadProducts} currencySymbol={site.currencySymbol} />
         </section>
       )}
+
+      <FitByCar article={article} section={section} />
 
       {cover && (
         <div className="mt-6">
