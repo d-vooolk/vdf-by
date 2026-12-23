@@ -3,7 +3,7 @@ import { formatPrice, pluralize } from "./format";
 import { summarize } from "./listing-summary";
 import type { FaqItem, Product } from "./schema";
 
-function lowerFirst(text: string): string {
+export function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 

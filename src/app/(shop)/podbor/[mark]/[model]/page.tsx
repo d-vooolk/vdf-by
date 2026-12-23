@@ -8,7 +8,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { carName, markUrl, modelUrl } from "@/lib/car-types";
 import { Faq } from "@/components/Faq";
 import { ListingFacts } from "@/components/ListingFacts";
-import { carFaq, categoryList, categoryPhrase } from "@/lib/car-content";
+import { carFaq, categoryList, categoryPhrase, lowerFirst } from "@/lib/car-content";
 import {
   findMark,
   findModel,
@@ -68,7 +68,7 @@ export async function generateMetadata({
   return buildMetadata({
     title: `${categoryPhrase(groups)} для ${title} купить в Минске`,
     description: sentences(
-      `${categoryList(groups) || "Автосвет"} для ${title}`,
+      `Подбор автосвета для ${title} по фото поколения: ${lowerFirst(categoryList(groups)) || "детали для фар"}`,
       model.generations.length > 0 &&
         `${pluralize(model.generations.length, "поколение", "поколения", "поколений")} в подборе`,
       products.length > 0 &&
