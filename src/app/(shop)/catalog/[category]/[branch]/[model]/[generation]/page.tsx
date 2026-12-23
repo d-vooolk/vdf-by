@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import {
   CategoryGenerationView,
   categoryGenerationMetadata,
 } from "@/components/CategoryCarView";
-import { generationParams, resolveGeneration } from "@/lib/car-branch";
-import { redirectOrNotFound } from "@/lib/redirects";
+import { fitmentCategoryBySlug, generationParams, resolveGeneration } from "@/lib/car-branch";
+import { redirectToNearestCar } from "@/lib/car-fallback";
 
 export function generateStaticParams() {
   return generationParams();
@@ -31,7 +32,13 @@ export async function generateMetadata({
 export default async function CategoryGenerationPage({ params }: PageProps) {
   const { category, branch, model, generation } = await params;
   const scope = resolveGeneration(category, branch, model, generation);
-  if (!scope) redirectOrNotFound(`/catalog/${category}/${branch}/${model}/${generation}/`);
+  if (!scope) {
+    redirectToNearestCar(
+      `/catalog/${category}/${branch}/${model}/${generation}/`,
+      { mark: branch, model, generation },
+      fitmentCategoryBySlug(category) ?? notFound(),
+    );
+  }
 
   return <CategoryGenerationView {...scope} />;
 }

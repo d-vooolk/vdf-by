@@ -25,7 +25,7 @@ import {
   singleBranchOf,
 } from "@/lib/cars";
 import { getSite } from "@/lib/catalog";
-import { redirectOrNotFound } from "@/lib/redirects";
+import { redirectToNearestCar } from "@/lib/car-fallback";
 import { formatPrice, pluralize } from "@/lib/format";
 import { buildMetadata, itemListJsonLd, sentences } from "@/lib/seo";
 import { cheapestPrice } from "@/lib/variant";
@@ -105,7 +105,13 @@ export default async function GenerationPage({ params }: PageProps) {
   const { mark: markSlug, model: modelSlug, generation: generationSlug } =
     await params;
   const found = resolve(markSlug, modelSlug, generationSlug);
-  if (!found) redirectOrNotFound(`/podbor/${markSlug}/${modelSlug}/${generationSlug}/`);
+  if (!found) {
+    redirectToNearestCar(`/podbor/${markSlug}/${modelSlug}/${generationSlug}/`, {
+      mark: markSlug,
+      model: modelSlug,
+      generation: generationSlug,
+    });
+  }
 
   const { mark, model, generation } = found;
   const site = getSite();

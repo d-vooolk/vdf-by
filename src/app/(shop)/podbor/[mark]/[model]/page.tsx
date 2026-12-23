@@ -18,7 +18,7 @@ import {
   singleBranchOf,
 } from "@/lib/cars";
 import { getSite } from "@/lib/catalog";
-import { redirectOrNotFound } from "@/lib/redirects";
+import { redirectToNearestCar } from "@/lib/car-fallback";
 import { formatPrice, pluralize } from "@/lib/format";
 import { buildMetadata, itemListJsonLd, sentences } from "@/lib/seo";
 import { cheapestPrice, hasAnyInStock, priceRange } from "@/lib/variant";
@@ -86,7 +86,9 @@ export async function generateMetadata({
 export default async function ModelPage({ params }: PageProps) {
   const { mark: markSlug, model: modelSlug } = await params;
   const found = resolve(markSlug, modelSlug);
-  if (!found) redirectOrNotFound(`/podbor/${markSlug}/${modelSlug}/`);
+  if (!found) {
+    redirectToNearestCar(`/podbor/${markSlug}/${modelSlug}/`, { mark: markSlug, model: modelSlug });
+  }
 
   const { mark, model } = found;
   const site = getSite();
