@@ -19,7 +19,8 @@ function arg(name, fallback) {
 }
 
 const day = (time) => new Date(time).toISOString().slice(0, 10);
-const to = arg("to", day(Date.now()));
+const MINSK_OFFSET_MS = 3 * 60 * 60 * 1000;
+const to = arg("to", day(Date.now() + MINSK_OFFSET_MS));
 const from = arg("from", day(Date.parse(to) - 35 * DAY_MS));
 const base = arg("base", null);
 const filter = arg("filter", null);
