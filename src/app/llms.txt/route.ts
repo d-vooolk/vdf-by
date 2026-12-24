@@ -1,3 +1,4 @@
+import { ESTIMATE_NOTE, estimatedPrice, onRequestLabel } from "@/lib/delivery-quote";
 import { articleUrl, getPublishedArticles } from "@/lib/articles";
 import { getCarTree } from "@/lib/cars";
 import {
@@ -52,7 +53,9 @@ export function GET() {
         (method) =>
           `${method.name} — ${
             method.priceOnRequest
-              ? "стоимость по согласованию"
+              ? estimatedPrice(method) === null
+                ? "стоимость по согласованию"
+                : `${onRequestLabel(estimatedPrice(method), site.currencySymbol)} (${ESTIMATE_NOTE})`
               : method.price
                 ? formatPrice(method.price, site.currencySymbol)
                 : "бесплатно"

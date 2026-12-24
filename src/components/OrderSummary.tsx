@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, SpinnerIcon, TruckIcon } from "@/components/icons";
+import { ESTIMATE_NOTE, onRequestLabel } from "@/lib/delivery-quote";
 import { formatPrice } from "@/lib/format";
 
 /* ------------------------------------------------------------------ */
@@ -13,6 +14,7 @@ export interface OrderSummaryProps {
   subtotal: number;
   deliveryCost: number;
   deliveryPending: boolean;
+  deliveryEstimated: boolean;
   total: number;
   methodName?: string;
   pendingText?: string;
@@ -25,6 +27,7 @@ export function OrderSummary({
   subtotal,
   deliveryCost,
   deliveryPending,
+  deliveryEstimated,
   total,
   methodName,
   pendingText = "после ввода города",
@@ -48,18 +51,23 @@ export function OrderSummary({
           <dd className="tnum shrink-0 font-medium text-brand-900">
             {deliveryPending
               ? pendingText
-              : deliveryCost === 0
-                ? "бесплатно"
-                : formatPrice(deliveryCost, currencySymbol)}
+              : deliveryEstimated
+                ? onRequestLabel(deliveryCost, currencySymbol)
+                : deliveryCost === 0
+                  ? "бесплатно"
+                  : formatPrice(deliveryCost, currencySymbol)}
           </dd>
         </div>
         <div className="flex items-baseline justify-between border-t border-brand-100 pt-2.5">
           <dt className="text-base font-bold text-brand-900">Итого</dt>
           <dd className="tnum text-xl font-semibold text-brand-900">
-            {formatPrice(total, currencySymbol)}
+            {deliveryEstimated ? onRequestLabel(total, currencySymbol) : formatPrice(total, currencySymbol)}
           </dd>
         </div>
       </dl>
+      {deliveryEstimated && (
+        <p className="mt-2 text-xs text-brand-500">Доставка предварительная: {ESTIMATE_NOTE}.</p>
+      )}
 
       <button
         type="submit"

@@ -884,6 +884,7 @@ export const MIGRATIONS = [
     ALTER TABLE orders ADD COLUMN request_id TEXT;
     CREATE UNIQUE INDEX orders_by_request ON orders(request_id);
   `,
+  estimateCountryDelivery,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;
@@ -1098,6 +1099,16 @@ function addOrderNumbers(db) {
     write.run(uniqueOrderNumber(db), order.id);
   }
   db.exec("CREATE UNIQUE INDEX orders_by_number ON orders(number)");
+}
+
+function estimateCountryDelivery(db) {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'site'").get();
+  if (!row) return;
+  const site = JSON.parse(row.value);
+  for (const method of site.delivery?.methods ?? []) {
+    if (method.requiresAddress && method.priceOnRequest) method.priceEstimate ??= 25;
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'site'").run(JSON.stringify(site));
 }
 
 /**

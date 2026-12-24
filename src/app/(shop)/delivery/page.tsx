@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { CheckIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { getSite } from "@/lib/catalog";
 import { formatPrice, plural } from "@/lib/format";
+import { ESTIMATE_NOTE, estimatedPrice, onRequestLabel } from "@/lib/delivery-quote";
 import type { DeliveryMethod } from "@/lib/schema";
 import { buildMetadata } from "@/lib/seo";
 
@@ -100,7 +101,7 @@ export default function DeliveryPage() {
                 </h3>
                 <span className="tnum shrink-0 text-base font-bold text-brand-700">
                   {method.priceOnRequest
-                    ? "по согласованию"
+                    ? onRequestLabel(estimatedPrice(method), site.currencySymbol)
                     : method.weightTariff
                     ? `от ${formatPrice(Math.min(...method.weightTariff.intercity.map((band) => band.price), ...method.weightTariff.inCity.map((band) => band.price)), site.currencySymbol)}`
                     : method.price === 0
@@ -108,6 +109,9 @@ export default function DeliveryPage() {
                       : formatPrice(method.price, site.currencySymbol)}
                 </span>
               </div>
+              {estimatedPrice(method) !== null && (
+                <p className="mb-2 text-xs text-brand-500">{ESTIMATE_NOTE}</p>
+              )}
               {(method.daysMin != null || method.daysMax != null) && (
                 <p className="mb-2 text-sm font-medium text-brand-700">
                   {deliveryTerm(method)}
@@ -118,7 +122,7 @@ export default function DeliveryPage() {
                   {method.note}
                 </p>
               )}
-              {method.weightTariff && (
+              {method.weightTariff && !method.priceOnRequest && (
                 <div className="mt-3 overflow-hidden rounded-xl border border-brand-100 text-sm">
                   <table className="w-full">
                     <thead className="bg-brand-50 text-xs text-brand-500">

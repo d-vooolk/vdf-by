@@ -40,7 +40,7 @@ import { WorkshopPhotos } from "@/components/WorkshopPhotos";
 import { productSnippet } from "@/lib/snippet";
 import type { Product } from "@/lib/schema";
 import { allProductImages, hasPrice, priceRange, resolveVariant } from "@/lib/variant";
-import { parcelOf, tariffPrice } from "@/lib/delivery-quote";
+import { estimatedPrice, parcelOf, tariffPrice } from "@/lib/delivery-quote";
 
 export function generateStaticParams() {
   return getProducts().map((product) => ({ slug: product.slug }));
@@ -187,8 +187,11 @@ export default async function ProductPage({ params }: PageProps) {
   const quickPickup = site.delivery.methods.find((method) => !method.requiresAddress);
   const quickShipping = site.delivery.methods
     .filter((method) => method.requiresAddress)
-    .map(({ id, name, price, freeFrom, weightTariff, priceOnRequest }) => {
-      if (priceOnRequest) return { id, name, price: null, freeFrom: null };
+    .map((method) => {
+      const { id, name, price, freeFrom, weightTariff, priceOnRequest } = method;
+      if (priceOnRequest) {
+        return { id, name, price: estimatedPrice(method), freeFrom: null, onRequest: true };
+      }
       const parcel = weightTariff
         ? parcelOf(
             [{ weight: resolveVariant(product, {}).weight, categoryId: product.categoryId, qty: 1 }],
@@ -196,7 +199,7 @@ export default async function ProductPage({ params }: PageProps) {
           )
         : null;
       const quoted = weightTariff && parcel ? tariffPrice(weightTariff, parcel, "") : null;
-      return { id, name, price: quoted ?? price, freeFrom: freeFrom ?? null };
+      return { id, name, price: quoted ?? price, freeFrom: freeFrom ?? null, onRequest: false };
     });
 
   const countryMethod = site.delivery.methods.find((method) => method.area === "country");

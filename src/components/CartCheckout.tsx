@@ -15,7 +15,7 @@ import { SellerCompanyPicker, type SellerCompany } from "@/components/SellerComp
 import { AlertIcon, CartIcon, CheckIcon } from "@/components/icons";
 import { trackOrder } from "@/lib/analytics";
 import { formatPrice, pluralize } from "@/lib/format";
-import { deliveryPrice, parcelOf } from "@/lib/delivery-quote";
+import { deliveryPrice, ESTIMATE_NOTE, estimatedPrice, onRequestLabel, parcelOf } from "@/lib/delivery-quote";
 import { forgetOrderRequest, orderBody } from "@/lib/order-request";
 import type { DeliveryMethod } from "@/lib/schema";
 import { useAccount } from "@/store/account";
@@ -153,6 +153,7 @@ export function CartCheckout({
   const quoted = method ? deliveryPrice(method, subtotal, parcel, form.city) : 0;
   const deliveryPending = Boolean(method?.weightTariff || method?.priceOnRequest) && quoted === null;
   const deliveryCost = quoted ?? 0;
+  const deliveryEstimate = method ? estimatedPrice(method) : null;
 
   const total = subtotal + deliveryCost;
 
@@ -242,7 +243,7 @@ export function CartCheckout({
       "Заказ с сайта:",
       ...lines,
       "",
-      `Доставка: ${method?.name ?? "—"}${deliveryPending ? (method?.priceOnRequest ? " (стоимость по согласованию)" : " (стоимость уточним)") : deliveryCost ? ` (${formatPrice(deliveryCost, currencySymbol)})` : " (бесплатно)"}`,
+      `Доставка: ${method?.name ?? "—"}${deliveryPending ? (method?.priceOnRequest ? " (стоимость по согласованию)" : " (стоимость уточним)") : deliveryEstimate !== null ? ` (${onRequestLabel(deliveryEstimate, currencySymbol)}, ${ESTIMATE_NOTE})` : deliveryCost ? ` (${formatPrice(deliveryCost, currencySymbol)})` : " (бесплатно)"}`,
       `Итого: ${formatPrice(total, currencySymbol)}`,
       "",
       `Имя: ${form.name}`,
@@ -254,7 +255,7 @@ export function CartCheckout({
     ]
       .filter(Boolean)
       .join("\n");
-  }, [items, method, deliveryCost, deliveryPending, total, form, currencySymbol]);
+  }, [items, method, deliveryCost, deliveryEstimate, deliveryPending, total, form, currencySymbol]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -388,6 +389,7 @@ export function CartCheckout({
       subtotal={subtotal}
       deliveryCost={deliveryCost}
       deliveryPending={deliveryPending}
+      deliveryEstimated={deliveryEstimate !== null}
       total={total}
       methodName={method?.name}
       pendingText={method?.priceOnRequest ? "по согласованию" : undefined}
@@ -496,7 +498,7 @@ export function CartCheckout({
                         </span>
                         <span className="tnum text-sm font-semibold text-brand-900">
                           {entry.priceOnRequest
-                            ? "по согласованию"
+                            ? onRequestLabel(cost, currencySymbol)
                             : cost === null
                             ? form.city.trim()
                               ? "уточним"
@@ -506,6 +508,9 @@ export function CartCheckout({
                               : formatPrice(cost, currencySymbol)}
                         </span>
                       </span>
+                      {estimatedPrice(entry) !== null && (
+                        <span className="mt-1 block text-xs leading-relaxed text-brand-500">{ESTIMATE_NOTE}</span>
+                      )}
                       {entry.note && (
                         <span className="mt-1 block text-xs leading-relaxed text-brand-500">
                           {entry.note}

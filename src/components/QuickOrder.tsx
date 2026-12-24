@@ -7,6 +7,7 @@ import { ConsentCheckbox, SavedConsentNote } from "@/components/ConsentCheckbox"
 import { OrderCelebration } from "@/components/OrderCelebration";
 import { CheckIcon, CloseIcon, SpinnerIcon } from "@/components/icons";
 import { trackOrder } from "@/lib/analytics";
+import { ESTIMATE_NOTE, onRequestLabel } from "@/lib/delivery-quote";
 import { formatPrice } from "@/lib/format";
 import { forgetOrderRequest, orderBody } from "@/lib/order-request";
 import { useBackdropClose } from "@/lib/use-backdrop-close";
@@ -32,6 +33,7 @@ export interface QuickShippingMethod {
   name: string;
   price: number | null;
   freeFrom: number | null;
+  onRequest: boolean;
 }
 
 interface QuickOrderProps {
@@ -420,8 +422,8 @@ export function QuickOrder({
                                       />
                                       <span className="flex-1">{method.name}</span>
                                       <span className="tnum text-brand-500">
-                                        {cost === null
-                                          ? "по согласованию"
+                                        {method.onRequest || cost === null
+                                          ? onRequestLabel(cost, currencySymbol)
                                           : cost === 0
                                             ? "бесплатно"
                                             : formatPrice(cost, currencySymbol)}
@@ -430,6 +432,12 @@ export function QuickOrder({
                                   );
                                 })}
                               </div>
+                            )}
+
+                            {shippingMethod.onRequest && shippingMethod.price !== null && (
+                              <p className="text-xs text-brand-500">
+                                Доставка {onRequestLabel(shippingMethod.price, currencySymbol)} ({ESTIMATE_NOTE})
+                              </p>
                             )}
 
                             <div>

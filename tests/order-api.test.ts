@@ -11,9 +11,11 @@ vi.mock("next/headers", () => ({
 }));
 
 import { POST } from "@/app/api/order/route";
+import { getSite } from "@/lib/catalog";
 import { getDb } from "@/lib/db";
 import { resendOrders } from "@/lib/order-notify";
 import { getOrder } from "@/lib/orders";
+import { saveSite } from "@/lib/site-store";
 import { saveTelegramSettings } from "@/lib/telegram";
 import { addCustomer, LAMP, seedShop, stockOf } from "./shop";
 
@@ -67,6 +69,30 @@ describe("цены в заказе", () => {
   it("больше остатка заказать нельзя", async () => {
     expect((await send({}, 6)).status).toBe(400);
     expect(stockOf(LAMP)).toBe(5);
+  });
+});
+
+describe("доставка с ценой по согласованию", () => {
+  const delivery = { id: "belarus", city: "Брест", address: "ул. Советская 10" };
+  const setCountryDelivery = (priceEstimate?: number) => {
+    const site = structuredClone(getSite());
+    const country = site.delivery.methods.find((method) => method.id === "belarus")!;
+    Object.assign(country, { priceOnRequest: true, priceEstimate });
+    expect(saveSite(site).ok).toBe(true);
+  };
+
+  it("примерная стоимость входит в заказ с пометкой для менеджера", async () => {
+    setCountryDelivery(25);
+    const { order } = await send({ delivery, total: 125 });
+    expect(order).toMatchObject({ deliveryCost: 25, total: 125 });
+    expect(order?.notes).toContainEqual(expect.stringContaining("25 р. предварительно"));
+  });
+
+  it("без примерной стоимости доставка в сумму не входит", async () => {
+    setCountryDelivery();
+    const { order } = await send({ delivery, total: 100 });
+    expect(order).toMatchObject({ deliveryCost: 0, total: 100 });
+    expect(order?.notes).toContainEqual(expect.stringContaining("стоимость согласовать"));
   });
 });
 

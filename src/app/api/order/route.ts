@@ -4,7 +4,7 @@ import { getSite } from "@/lib/catalog";
 import { clientIp } from "@/lib/client-ip";
 import { isLimited, recordHit } from "@/lib/rate-limit";
 import { revalidateStockMoves } from "@/lib/stock-revalidate";
-import { deliveryPrice, parcelOf } from "@/lib/delivery-quote";
+import { deliveryPrice, estimatedPrice, parcelOf } from "@/lib/delivery-quote";
 import { formatPhone } from "@/lib/phone";
 import { envNumber } from "@/lib/env.mjs";
 import { normalizeSource, SOURCE_COOKIE } from "@/lib/order-source";
@@ -234,7 +234,9 @@ function validate(
   if (method.weightTariff && !city && !quick) return { error: "Не указан город доставки" };
   const quoted = deliveryPrice(method, serverTotal, parcel, city);
   const deliveryCost = quoted ?? 0;
-  if (method.priceOnRequest) {
+  if (estimatedPrice(method) !== null) {
+    notes.push(`доставка «${method.name}» — ${deliveryCost} р. предварительно, уточнить точную стоимость`);
+  } else if (method.priceOnRequest) {
     notes.push(`доставка «${method.name}» — стоимость согласовать с транспортной компанией по габаритам и весу`);
   } else if (parcel && quoted === null) {
     notes.push(`вес заказа ${parcel.weight} кг — стоимость доставки «${method.name}» посчитать вручную`);

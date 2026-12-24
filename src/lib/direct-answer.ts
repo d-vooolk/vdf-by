@@ -1,4 +1,5 @@
 import { carName, years, type ProductCar } from "./car-types";
+import { ESTIMATE_NOTE, estimatedPrice, onRequestLabel } from "./delivery-quote";
 import { formatPrice, plural, pluralize } from "./format";
 import { summarize } from "./listing-summary";
 import type { DeliveryMethod, Product } from "./schema";
@@ -37,7 +38,12 @@ export function deliverySentence(
   if (city) parts.push(`${lowerFirst(city.name)} — ${formatPrice(city.price, currencySymbol)}`);
   const country = methods.find((method) => method.area === "country");
   if (country?.priceOnRequest) {
-    parts.push(`по Беларуси — стоимость после согласования с транспортной компанией${daysText(country)}`);
+    const estimate = estimatedPrice(country);
+    parts.push(
+      estimate === null
+        ? `по Беларуси — стоимость после согласования с транспортной компанией${daysText(country)}`
+        : `по Беларуси — ${onRequestLabel(estimate, currencySymbol)} (${ESTIMATE_NOTE})${daysText(country)}`,
+    );
   } else if (country) {
     const price = countryPrice ?? country.price;
     const exact = countryPrice !== undefined && countryPrice !== null;

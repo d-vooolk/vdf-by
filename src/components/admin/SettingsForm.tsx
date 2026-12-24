@@ -308,7 +308,9 @@ function DeliveryView({ method, currencySymbol }: { method: DeliveryMethod; curr
   const tariff = method.weightTariff;
   const facts = [
     method.priceOnRequest
-      ? "стоимость по согласованию"
+      ? method.priceEstimate
+        ? `~${money(method.priceEstimate, currencySymbol)}, точную стоимость уточняет менеджер`
+        : "стоимость по согласованию"
       : tariff
       ? `по весу, от ${money(Math.min(...tariff.intercity.map((band) => band.price)), currencySymbol)} (до ${Math.max(...tariff.intercity.map((band) => band.upTo))} кг)`
       : method.price
@@ -449,6 +451,21 @@ function DeliveryFields({
           </span>
         </span>
       </label>
+
+      {method.priceOnRequest && (
+        <label className="block">
+          <span className="label mb-1 text-xs">Примерная стоимость, {currencySymbol}</span>
+          <NumberInput
+            value={method.priceEstimate ?? null}
+            onChange={(priceEstimate) => update({ priceEstimate: priceEstimate ?? undefined })}
+            placeholder="не показывать"
+            className="field tnum py-2 text-sm"
+          />
+          <span className="mt-1 block text-xs text-brand-400">
+            Показывается покупателю со знаком «~» и входит в сумму заказа
+          </span>
+        </label>
+      )}
 
       <WeightTariffFields
         tariff={method.weightTariff}

@@ -1,4 +1,7 @@
+import { formatPrice } from "./format";
 import type { DeliveryMethod, WeightTariff } from "./schema";
+
+export const ESTIMATE_NOTE = "менеджер уточнит точную стоимость";
 
 export interface ParcelLine {
   weight: number | null;
@@ -65,13 +68,21 @@ export function tariffPrice(tariff: WeightTariff, parcel: Parcel, city: string):
   return Math.round(price * 100) / 100;
 }
 
+export function estimatedPrice(method: DeliveryMethod): number | null {
+  return method.priceOnRequest ? method.priceEstimate || null : null;
+}
+
+export function onRequestLabel(estimate: number | null, currencySymbol: string): string {
+  return estimate === null ? "по согласованию" : `~${formatPrice(estimate, currencySymbol)}`;
+}
+
 export function deliveryPrice(
   method: DeliveryMethod,
   subtotal: number,
   parcel: Parcel | null,
   city: string,
 ): number | null {
-  if (method.priceOnRequest) return null;
+  if (method.priceOnRequest) return estimatedPrice(method);
   if (method.freeFrom != null && subtotal >= method.freeFrom) return 0;
   if (!method.weightTariff) return method.price;
   if (!parcel) return null;
