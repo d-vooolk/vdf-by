@@ -1,4 +1,5 @@
 /** @typedef {"us" | "eu" | "ru" | "cn" | "kr"} Market */
+/** @typedef {Market | "none" | ""} MarketChoice */
 
 /** @type {ReadonlyArray<{ value: Market, label: string }>} */
 export const MARKETS = [
@@ -17,6 +18,14 @@ export function isMarket(value) {
   return MARKETS.some((market) => market.value === value);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is MarketChoice}
+ */
+export function isMarketChoice(value) {
+  return value === "" || value === "none" || isMarket(value);
+}
+
 /** @type {Array<[RegExp, Market]>} */
 const TITLE_MARKERS = [
   [/(^|[^a-zа-я])(usa|us)([^a-zа-я]|$)|сша|америк/i, "us"],
@@ -32,6 +41,16 @@ const TITLE_MARKERS = [
  */
 export function marketFromTitle(title) {
   return TITLE_MARKERS.find(([pattern]) => pattern.test(title))?.[1] ?? "";
+}
+
+/**
+ * @param {MarketChoice} choice
+ * @param {string} title
+ * @returns {Market | ""}
+ */
+export function resolveMarket(choice, title) {
+  if (choice === "none") return "";
+  return choice || marketFromTitle(title);
 }
 
 /**

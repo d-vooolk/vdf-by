@@ -6,6 +6,7 @@ import { FrameTypeForm } from "@/components/admin/FrameTypeForm";
 import { FrameTypeInfoForm } from "@/components/admin/FrameTypeInfoForm";
 import { FrameTypeProducts } from "@/components/admin/FrameTypeProducts";
 import { ListBackLink } from "@/components/admin/ListBackLink";
+import { carForTitle } from "@/lib/car-body";
 import { getProductCars } from "@/lib/cars";
 import { getSite } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
@@ -56,6 +57,12 @@ export default async function FrameTypePage({ params, searchParams }: PageProps)
   const sampleGenerationId = rows
     .flatMap((row) => row.cars)
     .sort((a, b) => (b.yearFrom ?? 0) - (a.yearFrom ?? 0))[0]?.generationId;
+  const generationTitles = Object.fromEntries(
+    rows.flatMap((row) => {
+      const car = carForTitle(row.cars, row.title);
+      return car ? [[car.generationId, row.title]] : [];
+    }),
+  );
   const sampleNumber =
     group.products
       .map((product) => splitFrameSku(product.sku).number)
@@ -108,6 +115,7 @@ export default async function FrameTypePage({ params, searchParams }: PageProps)
         sampleGenerationId={sampleGenerationId}
         hasFrameImage={group.hasFrameImage}
         settings={group.composer}
+        generationTitles={generationTitles}
       />
 
       <FrameTypeCreator

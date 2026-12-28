@@ -72,6 +72,7 @@ export function FrameTypeComposer({
   sampleGenerationId,
   hasFrameImage,
   settings,
+  generationTitles,
 }: {
   categoryId: string;
   type: string;
@@ -79,6 +80,7 @@ export function FrameTypeComposer({
   sampleGenerationId?: string;
   hasFrameImage: boolean;
   settings: ComposerSettings | null;
+  generationTitles: Record<string, string>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"save" | "render" | null>(null);
@@ -188,7 +190,7 @@ export function FrameTypeComposer({
         productHeading="Фото рамки"
         uploadLabel="Загрузить фото рамки"
         labelNote="Это надпись только для примера: у каждого товара она соберётся из его машины."
-        showMarket={false}
+        generationTitles={generationTitles}
         actions={(state) => (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">

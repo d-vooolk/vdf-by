@@ -2,7 +2,7 @@ import path from "node:path";
 
 import sharp, { type Sharp } from "sharp";
 
-import { flagMarkup, isMarket, type Market } from "./market-flags.mjs";
+import { flagMarkup, isMarketChoice, type Market, type MarketChoice } from "./market-flags.mjs";
 
 export const CANVAS = 1600;
 
@@ -65,7 +65,9 @@ export interface ComposeOptions {
   market: Market | "";
 }
 
-export type ComposerSettings = Omit<ComposeOptions, "product" | "car" | "label">;
+export interface ComposerSettings extends Omit<ComposeOptions, "product" | "car" | "label" | "market"> {
+  market: MarketChoice;
+}
 
 export const DEFAULT_COMPOSER_SETTINGS: ComposerSettings = {
   mirrorProduct: false,
@@ -96,7 +98,7 @@ export function parseComposerSettings(raw: unknown): ComposerSettings {
     carShiftX: finiteOr(value.carShiftX, defaults.carShiftX),
     carZoom: finiteOr(value.carZoom, defaults.carZoom),
     background: isBackground(value.background) ? value.background : defaults.background,
-    market: isMarket(value.market) ? value.market : defaults.market,
+    market: isMarketChoice(value.market) ? value.market : defaults.market,
   };
 }
 

@@ -17,7 +17,7 @@ import {
 import { years, type CarGeneration, type CarModel } from "@/lib/car-types";
 import { browserReadableImage, IMAGE_ACCEPT } from "@/lib/image-accept";
 import type { Background, ComposerSettings } from "@/lib/composer";
-import { flagSvg, MARKETS, type Market } from "@/lib/market-flags.mjs";
+import { flagSvg, MARKETS, resolveMarket, type Market, type MarketChoice } from "@/lib/market-flags.mjs";
 import { toSlug } from "@/lib/slug.mjs";
 
 import { ComposerCarPhoto, type CarPhotoInfo } from "./ComposerCarPhoto";
@@ -84,7 +84,7 @@ interface ImageComposerProps {
   uploadLabel?: string;
   labelNote?: string;
   initialMarket?: Market | "";
-  showMarket?: boolean;
+  generationTitles?: Record<string, string>;
   actions?: (state: ComposerState) => ReactNode;
   twins?: ComposerTwins;
 }
@@ -180,7 +180,7 @@ export function ImageComposer({
   uploadLabel = "Загрузить фото товара",
   labelNote,
   initialMarket = "",
-  showMarket = true,
+  generationTitles,
   actions,
   twins,
 }: ImageComposerProps) {
@@ -211,7 +211,7 @@ export function ImageComposer({
   const [carShiftX, setCarShiftX] = useState(initialSettings?.carShiftX ?? 0.5);
   const [carZoom, setCarZoom] = useState(initialSettings?.carZoom ?? 1);
   const [background, setBackground] = useState<Background>(initialSettings?.background ?? "white");
-  const [market, setMarket] = useState<Market | "">(showMarket ? initialMarket : "");
+  const [market, setMarket] = useState<MarketChoice>(initialSettings?.market ?? initialMarket);
 
   const [preview, setPreview] = useState<{ url: string; blob: Blob } | null>(null);
   const [rendering, setRendering] = useState(false);
@@ -287,6 +287,8 @@ export function ImageComposer({
 
   const photo = car?.photo ?? null;
   const product = removeBackground ? cutout : original;
+  const titleMarket = resolveMarket("", generationTitles?.[generationId] ?? "");
+  const shownMarket = resolveMarket(market, generationTitles?.[generationId] ?? "");
 
   useEffect(() => {
     if (!product || !generationId || !photo) return;
@@ -295,7 +297,7 @@ export function ImageComposer({
       setRendering(true);
       setError("");
       try {
-        const form = renderForm({ product, generationId, label, mirrorProduct, mirrorCar, slope, productScale, carShift, carShiftX, carZoom, background, market });
+        const form = renderForm({ product, generationId, label, mirrorProduct, mirrorCar, slope, productScale, carShift, carShiftX, carZoom, background, market: shownMarket });
         const response = await fetch("/admin/api/composer/render/", { method: "POST", body: form });
         if (!response.ok) throw new Error(await readError(response));
         const blob = await response.blob();
@@ -322,7 +324,7 @@ export function ImageComposer({
     carShiftX,
     carZoom,
     background,
-    market,
+    shownMarket,
   ]);
 
   const runCutout = async (image: Blob) => {
@@ -456,7 +458,7 @@ export function ImageComposer({
     setSaving(true);
     setError("");
     try {
-      const form = renderForm({ product, generationId, label, mirrorProduct, mirrorCar, slope, productScale, carShift, carShiftX, carZoom, background, market });
+      const form = renderForm({ product, generationId, label, mirrorProduct, mirrorCar, slope, productScale, carShift, carShiftX, carZoom, background, market: shownMarket });
       form.set("save", "1");
       form.set("filename", filename);
       if (folder) form.set("folder", folder);
@@ -644,31 +646,44 @@ export function ImageComposer({
               />
             </div>
           </div>
-          {showMarket && (
-            <div>
-              <span className="label">Рынок — для какой страны эта модификация</span>
-              <Segmented
-                label="Рынок"
-                value={market}
-                onChange={setMarket}
-                options={[
-                  { value: "" as const, label: "Нет" },
-                  ...MARKETS.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                    icon: (
-                      <span
-                        aria-hidden
-                        className="inline-flex overflow-hidden rounded-[3px] ring-1 ring-brand-200"
-                        dangerouslySetInnerHTML={{ __html: flagSvg(option.value, 21, 14) }}
-                      />
-                    ),
-                  })),
-                ]}
-              />
-              <p className="mt-1 text-xs text-brand-400">Флажок ставится в правый верхний угол над фарой.</p>
-            </div>
-          )}
+          <div>
+            <span className="label">Рынок — для какой страны эта модификация</span>
+            <Segmented
+              label="Рынок"
+              value={market}
+              onChange={setMarket}
+              options={[
+                ...(generationTitles
+                  ? [
+                      { value: "" as const, label: "По названию" },
+                      { value: "none" as const, label: "Без флага" },
+                    ]
+                  : [{ value: "" as const, label: "Нет" }]),
+                ...MARKETS.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                  icon: (
+                    <span
+                      aria-hidden
+                      className="inline-flex overflow-hidden rounded-[3px] ring-1 ring-brand-200"
+                      dangerouslySetInnerHTML={{ __html: flagSvg(option.value, 21, 14) }}
+                    />
+                  ),
+                })),
+              ]}
+            />
+            <p className="mt-1 text-xs text-brand-400">
+              Флажок ставится в правый верхний угол над фарой.
+              {generationTitles && (
+                <>
+                  {" "}
+                  «По названию» — у каждого товара свой: берётся из слов USA, EU, Китай, Корея, РФ в названии
+                  {market === "" && ` (у этой машины — ${MARKETS.find((item) => item.value === titleMarket)?.label ?? "без флага"})`}
+                  . Выбранная страна или «Без флага» — одинаково для всех товаров типа.
+                </>
+              )}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-x-8 gap-y-2">
             <Switch
               checked={mirrorProduct}

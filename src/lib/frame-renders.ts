@@ -15,7 +15,7 @@ import { frameComposerSettings, getFrameType, readFrameImage } from "./frame-typ
 import { removeImageFiles } from "./image-pipeline.mjs";
 import { storeImage } from "./image-store";
 import { deleteImage, getImage, imageUsage } from "./images";
-import { marketFromTitle } from "./market-flags.mjs";
+import { resolveMarket } from "./market-flags.mjs";
 import { composeInWorker } from "./ml";
 import type { Product } from "./schema";
 import sharp from "./sharp";
@@ -121,7 +121,7 @@ async function renderUnlocked(
 
   const image = await composeInWorker({
     ...settings,
-    market: marketFromTitle(title),
+    market: resolveMarket(settings.market, title),
     product: frame,
     car: await readCarFrontPhoto(photo),
     label,
