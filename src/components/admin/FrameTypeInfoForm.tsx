@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { copyFrameTypeAction, deleteFrameTypeAction, saveFrameTypeInfoAction } from "@/app/admin/frame-type-actions";
 import { useListBackHref } from "@/components/admin/ListBackLink";
 import { AlertIcon, CheckIcon, TrashIcon } from "@/components/icons";
-import { buildFrameSku, normalizeFrameType } from "@/lib/frame-sku";
+import { buildFrameSku, findSameFrameType, normalizeFrameType, takenFrameTypeMessage } from "@/lib/frame-sku";
 import { storageSkuPart } from "@/lib/sku";
 import { specsFromText } from "@/lib/spec-text";
 
@@ -49,7 +49,8 @@ export function FrameTypeInfoForm({
   const [withProducts, setWithProducts] = useState(false);
 
   const type = normalizeFrameType(values.type);
-  const duplicate = type !== previousType && takenTypes.includes(type);
+  const takenType = type === previousType ? null : findSameFrameType(type, takenTypes, previousType);
+  const duplicate = takenType !== null;
   const storage = storageSkuPart(values.storageCode);
   const skuChanges =
     previousType !== null &&
@@ -105,7 +106,7 @@ export function FrameTypeInfoForm({
             aria-invalid={duplicate || undefined}
             className="field tnum uppercase aria-invalid:border-red-400"
           />
-          {duplicate && <span className="mt-1 block text-xs text-red-700">Тип {type} уже есть</span>}
+          {takenType && <span className="mt-1 block text-xs text-red-700">{takenFrameTypeMessage(type, takenType)}</span>}
         </label>
         <label className="block">
           <span className="label">Название типа</span>

@@ -45,3 +45,21 @@ it("номер занят и у типа, который известен тол
   expect((await saveFrameTypeInfoAction("test", null, { type: "300", name: "Дубль" })).ok).toBe(false);
   expect(names()).toEqual(UNCHANGED);
 });
+
+it("ведущие нули не делают номер новым", async () => {
+  await saveFrameTypeInfoAction("test", null, { type: "039", name: "Третий" });
+  const short = await saveFrameTypeInfoAction("test", null, { type: "39", name: "Дубль" });
+  expect(short.ok).toBe(false);
+  expect(short.problems.join()).toContain("Тип 039 уже есть");
+  expect((await saveFrameTypeInfoAction("test", null, { type: "0200", name: "Дубль" })).ok).toBe(false);
+  expect((await copyFrameTypeAction("test", "200", { type: "39", name: "Копия" })).ok).toBe(false);
+  expect((await saveFrameTypeInfoAction("test", "200", { type: "39", name: "Второй" })).ok).toBe(false);
+  expect((await saveFrameTypeInfoAction("test", null, { type: "390", name: "Другой" })).ok).toBe(true);
+  expect((await saveFrameTypeInfoAction("test", null, { type: "39N", name: "Буква" })).ok).toBe(true);
+});
+
+it("у самого типа ведущий ноль можно убрать", async () => {
+  await saveFrameTypeInfoAction("test", null, { type: "039", name: "Третий" });
+  expect((await saveFrameTypeInfoAction("test", "039", { type: "39", name: "Третий" })).ok).toBe(true);
+  expect(names()).toContainEqual({ type: "39", name: "Третий" });
+});

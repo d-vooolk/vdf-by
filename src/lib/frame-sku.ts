@@ -12,6 +12,19 @@ export function normalizeFrameType(value: string): string {
   return value.trim().toUpperCase();
 }
 
+function frameTypeKey(value: string): string {
+  return normalizeFrameType(value).replace(/^0+(?=.)/, "");
+}
+
+export function findSameFrameType(type: string, taken: string[], ownType: string | null): string | null {
+  const key = frameTypeKey(type);
+  return taken.find((other) => other !== ownType && frameTypeKey(other) === key) ?? null;
+}
+
+export function takenFrameTypeMessage(type: string, taken: string): string {
+  return type === taken ? `Тип ${taken} уже есть` : `Тип ${taken} уже есть — ${type} считается тем же номером`;
+}
+
 export function isFrameType(value: string): boolean {
   return FRAME_TYPE_PATTERN.test(value);
 }

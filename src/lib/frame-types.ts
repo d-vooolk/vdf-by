@@ -7,7 +7,14 @@ import { parseComposerSettings, type ComposerSettings } from "./composer";
 import type { MoneySource } from "./currency";
 import { bumpCatalogVersion, FRAME_IMAGE_DIR, getDb } from "./db";
 import { frameCategories, isFrameCategory, type FrameCategory } from "./frame-category";
-import { buildFrameSku, isFrameType, normalizeFrameType, splitFrameSku } from "./frame-sku";
+import {
+  buildFrameSku,
+  findSameFrameType,
+  isFrameType,
+  normalizeFrameType,
+  splitFrameSku,
+  takenFrameTypeMessage,
+} from "./frame-sku";
 import { moneySourceSchema, type Product, type Spec } from "./schema";
 import {
   ensureFrameMembership,
@@ -684,6 +691,16 @@ function plannedSkus(
   return planned;
 }
 
+function allFrameTypes(categoryId: string): string[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT type FROM frame_types WHERE category_id = @categoryId
+       UNION SELECT type FROM frame_type_products WHERE category_id = @categoryId`,
+    )
+    .all({ categoryId }) as Array<{ type: string }>;
+  return rows.map((row) => row.type);
+}
+
 export function saveFrameTypeInfo(
   categoryId: string,
   previousType: string | null,
@@ -693,9 +710,8 @@ export function saveFrameTypeInfo(
   const db = getDb();
   const current = previousType ? getFrameType(categoryId, previousType) : null;
   if (previousType && !current) return { ok: false, problems: [`Типа ${previousType} нет`] };
-  if (info.type !== previousType && getFrameType(categoryId, info.type)) {
-    return { ok: false, problems: [`Тип ${info.type} уже есть — выберите другой номер`] };
-  }
+  const taken = info.type === previousType ? null : findSameFrameType(info.type, allFrameTypes(categoryId), previousType);
+  if (taken) return { ok: false, problems: [`${takenFrameTypeMessage(info.type, taken)}. Выберите другой номер`] };
 
   const products = current?.products ?? [];
   const keepMixedCodes = info.storageCode === "" && Boolean(current?.storageMixed);
@@ -756,9 +772,8 @@ export function copyFrameType(
   if (!isFrameCategory(categoryId)) return { ok: false, problems: ["Раздел рамок не найден"] };
   const source = getFrameType(categoryId, sourceType);
   if (!source) return { ok: false, problems: [`Типа ${sourceType} нет`] };
-  if (getFrameType(categoryId, info.type)) {
-    return { ok: false, problems: [`Тип ${info.type} уже есть — выберите другой номер`] };
-  }
+  const taken = findSameFrameType(info.type, allFrameTypes(categoryId), null);
+  if (taken) return { ok: false, problems: [`${takenFrameTypeMessage(info.type, taken)}. Выберите другой номер`] };
   if (info.name.toLowerCase() === source.name.trim().toLowerCase()) {
     return {
       ok: false,
