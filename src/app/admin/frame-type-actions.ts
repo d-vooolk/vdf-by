@@ -12,7 +12,7 @@ import {
   copyFrameType,
   deleteFrameType,
   isFrameCategory,
-  removeFromFrameType,
+  deleteFrameTypeProduct,
   saveFrameTypeInfo,
   setFrameTypeStock,
   setFrameTypeStorageCode,
@@ -88,6 +88,28 @@ export async function setPlannedFrameCarsAction(
   return result.ok ? ok() : fail(result.problems);
 }
 
+interface ProductPages {
+  slug: string;
+  paths: string[];
+  carPaths: string[];
+}
+
+function productPages(ids: string[]): ProductPages[] {
+  return ids
+    .map((id) => getProductRaw(id))
+    .filter((product): product is NonNullable<typeof product> => Boolean(product))
+    .map((product) => ({
+      slug: product.slug,
+      paths: categoryPaths(product.categoryId),
+      carPaths: carPathsForProduct(product.id),
+    }));
+}
+
+function revalidateDeleted(pages: ProductPages[]): void {
+  invalidateCatalog();
+  for (const { slug, paths, carPaths } of pages) revalidateProduct(slug, paths, { carPaths });
+}
+
 export async function deleteFrameTypeAction(
   categoryId: string,
   type: string,
@@ -97,21 +119,11 @@ export async function deleteFrameTypeAction(
   if (!withProducts) return finishFrameChange(deleteFrameType(categoryId, type));
 
   const ids = frameMembers(categoryId, type);
-  const affected = ids
-    .map((id) => getProductRaw(id))
-    .filter((product): product is NonNullable<typeof product> => Boolean(product))
-    .map((product) => ({
-      slug: product.slug,
-      paths: categoryPaths(product.categoryId),
-      carPaths: carPathsForProduct(product.id),
-    }));
+  const pages = productPages(ids);
   const result = deleteFrameType(categoryId, type);
   if (!result.ok) return fail(result.problems);
   deleteProducts(ids);
-  invalidateCatalog();
-  for (const entry of affected) {
-    revalidateProduct(entry.slug, entry.paths, { carPaths: entry.carPaths });
-  }
+  revalidateDeleted(pages);
   return ok();
 }
 
@@ -124,12 +136,17 @@ export async function addToFrameTypeAction(
   return finishFrameChange(addToFrameType(categoryId, type, productId));
 }
 
-export async function removeFromFrameTypeAction(
+export async function deleteFrameTypeProductAction(
   categoryId: string,
+  type: string,
   productId: string,
 ): Promise<FormState> {
   await requireAdmin();
-  return finishFrameChange(removeFromFrameType(categoryId, productId));
+  const pages = productPages([productId]);
+  const result = deleteFrameTypeProduct(categoryId, type, productId);
+  if (!result.ok) return fail(result.problems);
+  revalidateDeleted(pages);
+  return ok();
 }
 
 export async function setFrameTypeStockAction(

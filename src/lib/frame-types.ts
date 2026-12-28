@@ -16,8 +16,8 @@ import {
   setFrameMembership,
 } from "./frame-membership";
 import { setGroupStock } from "./shared-stock";
-import { buildProductSku, productSkuBase } from "./sku";
-import { nextSku } from "./product-store";
+import { productSkuBase } from "./sku";
+import { deleteProducts, nextSku } from "./product-store";
 import { stockedByQty, type StockPositions } from "./variant";
 
 export interface FrameTypeValues {
@@ -877,23 +877,14 @@ export function addToFrameType(categoryId: string, type: string, productId: stri
   return { ok: true, productIds: [productId] };
 }
 
-export function removeFromFrameType(categoryId: string, productId: string): FrameTypeResult {
-  const product = productInCategory(categoryId, productId);
-  if (!product) return { ok: false, problems: ["Товар не найден в разделе рамок"] };
-  const type = frameMembershipsIn(categoryId).get(productId);
-  if (!type) return { ok: true, productIds: [] };
-
-  const taken = takenSkus(new Set([productId]));
-  const sku = buildProductSku(ownNumber(product.sku, taken), product.storageCode);
-
-  const db = getDb();
-  db.transaction(() => {
+export function deleteFrameTypeProduct(categoryId: string, type: string, productId: string): FrameTypeResult {
+  if (frameMembershipsIn(categoryId).get(productId) !== type) {
+    return { ok: false, problems: [`Карточки уже нет в типе ${type} — обновите страницу`] };
+  }
+  getDb().transaction(() => {
     ensureTypeRow(categoryId, type);
-    setFrameMembership(productId, null);
-    writeIdentity(productId, sku);
+    deleteProducts([productId]);
   })();
-
-  bumpCatalogVersion();
   return { ok: true, productIds: [productId] };
 }
 

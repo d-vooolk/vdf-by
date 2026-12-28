@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { setProductCarsAction } from "@/app/admin/car-actions";
-import { addToFrameTypeAction, removeFromFrameTypeAction } from "@/app/admin/frame-type-actions";
+import { addToFrameTypeAction, deleteFrameTypeProductAction } from "@/app/admin/frame-type-actions";
 import { CarFitmentEditor } from "@/components/admin/CarFitmentEditor";
 import { AlertIcon, PlusIcon } from "@/components/icons";
 import { years, type ProductCar } from "@/lib/car-types";
@@ -124,6 +124,11 @@ export function FrameTypeProducts({
       router.refresh();
     });
 
+  const remove = (product: FrameTypeProductRow) => {
+    if (!window.confirm(`Удалить карточку «${product.title}»? Она пропадёт из типа, с сайта и из подбора.`)) return;
+    run(() => deleteFrameTypeProductAction(categoryId, type, product.id));
+  };
+
   const needle = query.trim().toLowerCase();
   const found = needle
     ? candidates
@@ -175,10 +180,10 @@ export function FrameTypeProducts({
                     <button
                       type="button"
                       disabled={pending}
-                      onClick={() => run(() => removeFromFrameTypeAction(categoryId, product.id))}
+                      onClick={() => remove(product)}
                       className="text-xs whitespace-nowrap text-red-700 underline"
                     >
-                      Убрать из типа
+                      Удалить карточку
                     </button>
                   </td>
                 </tr>
