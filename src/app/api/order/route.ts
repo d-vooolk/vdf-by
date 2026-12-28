@@ -215,9 +215,13 @@ function validate(
 
   // Стоимость доставки берём свою, из настроек, а не из запроса — по той же
   // причине, по которой не верим ценам товаров.
-  const method = getSite().delivery.methods.find(
-    (entry) => entry.id === deliveryId,
-  );
+  const staffPurchase = quick && account?.staff === true;
+  const { methods } = getSite().delivery;
+  const method =
+    methods.find((entry) => entry.id === deliveryId) ??
+    (staffPurchase && !deliveryId
+      ? (methods.find((entry) => !entry.requiresAddress) ?? methods[0])
+      : undefined);
   if (!method) return { error: "Не выбран способ доставки" };
 
   const city = clean(delivery.city, 80);
@@ -242,7 +246,6 @@ function validate(
     notes.push(`вес заказа ${parcel.weight} кг — стоимость доставки «${method.name}» посчитать вручную`);
   }
 
-  const staffPurchase = quick && account?.staff === true;
   const street = clean(delivery.address, 300);
   const address =
     (city && street ? `${city}, ${street}` : street) ||
@@ -272,7 +275,7 @@ function validate(
       email,
       consentAt: body.consent === true || !account ? Date.now() : account.consentAt,
       comment: clean(customer.comment, 1000),
-      deliveryId,
+      deliveryId: method.id,
       deliveryName: method.name,
       address,
       addressRequired: method.requiresAddress,

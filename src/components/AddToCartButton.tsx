@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CartIcon, MinusIcon, PlusIcon } from "@/components/icons";
-import { useWholesalePrice } from "@/store/account";
+import { StaffPurchase } from "@/components/StaffPurchase";
+import { useStaffPrices, useWholesalePrice } from "@/store/account";
 import {
   lineLimit,
   NO_MORE_STOCK,
@@ -31,6 +32,7 @@ import {
 
 interface AddToCartButtonProps {
   item: Omit<CartItem, "qty">;
+  currencySymbol: string;
   /** Сколько добавить за одно нажатие. */
   qty?: number;
   disabled?: boolean;
@@ -42,6 +44,7 @@ interface AddToCartButtonProps {
 
 export function AddToCartButton({
   item: retailItem,
+  currencySymbol,
   qty = 1,
   disabled = false,
   className = "btn-primary w-full",
@@ -50,6 +53,7 @@ export function AddToCartButton({
 }: AddToCartButtonProps) {
   const wholesale = useWholesalePrice(retailItem.key);
   const item = wholesale ? { ...retailItem, price: wholesale } : retailItem;
+  const staff = useStaffPrices();
   const add = useCart((state) => state.add);
   const setQty = useCart((state) => state.setQty);
   const inCart = useCart(
@@ -67,15 +71,29 @@ export function AddToCartButton({
     else add(item, 1);
   };
 
+  const buttonClassName = compact
+    ? `${className} px-2 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm`
+    : className;
+
+  if (staff) {
+    return (
+      <StaffPurchase
+        item={item}
+        qty={qty}
+        currencySymbol={currencySymbol}
+        disabled={disabled}
+        className={buttonClassName}
+      />
+    );
+  }
+
   if (!hydrated || inCart === 0) {
     return (
       <button
         type="button"
         onClick={() => add(item, qty)}
         disabled={disabled}
-        className={
-          compact ? `${className} px-2 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm` : className
-        }
+        className={buttonClassName}
       >
         <CartIcon className={`h-4 w-4 shrink-0 ${compact ? "hidden sm:block" : ""}`} />
         {label}

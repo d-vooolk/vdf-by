@@ -161,6 +161,7 @@ export function ProductCard({
           ) : hasOptions ? null : (
             <AddToCartButton
               compact
+              currencySymbol={currencySymbol}
               item={{
                 key: variant.key,
                 productId: product.id,

@@ -21,6 +21,8 @@ export interface OrderSummaryProps {
   currencySymbol: string;
   payment: string[];
   sending: boolean;
+  failed: boolean;
+  invalidFields: string[];
 }
 
 export function OrderSummary({
@@ -34,6 +36,8 @@ export function OrderSummary({
   currencySymbol,
   payment,
   sending,
+  failed,
+  invalidFields,
 }: OrderSummaryProps) {
   return (
     <div className="card p-5">
@@ -84,6 +88,18 @@ export function OrderSummary({
           "Оформить заказ"
         )}
       </button>
+
+      {invalidFields.length > 0 ? (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+          Проверьте поля: {invalidFields.join(", ")}
+        </p>
+      ) : (
+        failed && (
+          <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+            Заказ не отправился — причина указана под формой
+          </p>
+        )
+      )}
 
       <p className="mt-3 flex gap-2 rounded-xl bg-brand-50 p-3 text-xs leading-relaxed text-brand-500">
         <TruckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />

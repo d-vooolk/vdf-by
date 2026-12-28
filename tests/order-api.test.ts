@@ -112,6 +112,14 @@ describe("режим продавца", () => {
     expect((await send()).order).toMatchObject({ staff: false, total: 100 });
   });
 
+  it("покупка сотрудника без способа доставки оформляется самовывозом", async () => {
+    const quick = { quick: true, delivery: undefined };
+    const staff = await send({ ...quick, sellerMode: "staff" });
+    expect(staff.status).toBe(200);
+    expect(staff.order).toMatchObject({ staff: true, deliveryId: "pickup", total: 70 });
+    expect((await send({ ...quick, sellerMode: "retail" })).status).toBe(400);
+  });
+
   it("заказ сотрудника не уходит в Telegram", async () => {
     await send({ sellerMode: "staff" });
     expect(telegram).not.toHaveBeenCalled();

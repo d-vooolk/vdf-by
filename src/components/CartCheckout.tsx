@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 import { ConsentCheckbox, SavedConsentNote } from "@/components/ConsentCheckbox";
@@ -70,9 +69,59 @@ const EMPTY_FORM: FormState = {
   website: "",
 };
 
+const FIELD_ORDER = ["name", "phone", "email", "city", "address", "consent"] as const;
+
+const FIELD_LABELS: Record<(typeof FIELD_ORDER)[number], string> = {
+  name: "имя",
+  phone: "телефон",
+  email: "email",
+  city: "город",
+  address: "адрес доставки",
+  consent: "согласие на обработку данных",
+};
+
+function revealField(id: string): void {
+  const field = document.getElementById(id);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 /** Оставляет только цифры — в таком виде номер уходит менеджеру. */
 function digits(value: string): string {
   return value.replace(/\D/g, "");
+}
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
+
+function findErrors(
+  form: FormState,
+  { needsCity, needsAddress, needsConsent }: { needsCity: boolean; needsAddress: boolean; needsConsent: boolean },
+): FormErrors {
+  const next: FormErrors = {};
+
+  if (form.name.trim().length < 2) {
+    next.name = "Как к вам обращаться?";
+  }
+  const phoneDigits = digits(form.phone);
+  if (phoneDigits.length < 9) {
+    next.phone = "Введите номер телефона — по нему подтвердим заказ";
+  } else if (phoneDigits.length > 13) {
+    next.phone = "Слишком длинный номер, проверьте";
+  }
+  if (needsCity && form.city.trim().length < 2) {
+    next.city = "Укажите город доставки";
+  }
+  if (needsAddress && form.address.trim().length < 5) {
+    next.address = "Укажите адрес: улица, дом, квартира";
+  }
+  if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    next.email = "Проверьте адрес почты";
+  }
+  if (!form.consent && needsConsent) {
+    next.consent = "Без согласия мы не сможем принять заказ";
+  }
+
+  return next;
 }
 
 export function CartCheckout({
@@ -120,9 +169,7 @@ export function CartCheckout({
     }));
   };
   const [methodId, setMethodId] = useState(deliveryMethods[0]?.id ?? "");
-  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>(
-    {},
-  );
+  const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
   const [celebration, setCelebration] = useState<{ total: number } | null>(null);
   const [failure, setFailure] = useState("");
@@ -204,37 +251,16 @@ export function CartCheckout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, accountStatus]);
 
-  const validate = (): boolean => {
-    const next: Partial<Record<keyof FormState, string>> = {};
-
-    if (form.name.trim().length < 2) {
-      next.name = "Как к вам обращаться?";
-    }
-    const phoneDigits = digits(form.phone);
-    if (phoneDigits.length < 9) {
-      next.phone = "Введите номер телефона — по нему подтвердим заказ";
-    } else if (phoneDigits.length > 13) {
-      next.phone = "Слишком длинный номер, проверьте";
-    }
-    if (method?.weightTariff && form.city.trim().length < 2) {
-      next.city = "Укажите город — от него зависит стоимость доставки";
-    }
-    if (method?.requiresAddress && form.address.trim().length < 5) {
-      next.address = "Укажите адрес: улица, дом, квартира";
-    }
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      next.email = "Проверьте адрес почты";
-    }
-    if (!form.consent && !signedIn) {
-      next.consent = "Без согласия мы не сможем принять заказ";
-    }
-
-    setErrors(next);
-    return Object.keys(next).length === 0;
-  };
+  const problems = findErrors(form, {
+    needsCity: Boolean(method?.weightTariff),
+    needsAddress: method?.requiresAddress === true,
+    needsConsent: !signedIn,
+  });
+  const errors: FormErrors = attempted ? problems : {};
+  const invalidFields = FIELD_ORDER.filter((field) => errors[field]);
 
   /** Текст заказа — и для отправки, и для ручной пересылки, если сервис лежит. */
-  const orderText = useMemo(() => {
+  const orderText = (() => {
     const lines = items.map(
       (line) =>
         `• ${line.title}${line.optionLabel ? ` (${line.optionLabel})` : ""} — ${line.qty} шт. × ${formatPrice(line.price, currencySymbol)}`,
@@ -255,12 +281,17 @@ export function CartCheckout({
     ]
       .filter(Boolean)
       .join("\n");
-  }, [items, method, deliveryCost, deliveryEstimate, deliveryPending, total, form, currencySymbol]);
+  })();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (form.website) return; // скрытое поле заполнил бот
-    if (!validate()) return;
+    setAttempted(true);
+    const firstInvalid = FIELD_ORDER.find((field) => problems[field]);
+    if (firstInvalid) {
+      revealField(firstInvalid);
+      return;
+    }
 
     setStatus("sending");
     setFailure("");
@@ -396,6 +427,8 @@ export function CartCheckout({
       currencySymbol={currencySymbol}
       payment={payment}
       sending={status === "sending"}
+      failed={status === "failed"}
+      invalidFields={invalidFields.map((field) => FIELD_LABELS[field])}
     />
   );
 

@@ -37,7 +37,7 @@ import {
   type Selection,
   type VariantProduct,
 } from "@/lib/variant";
-import { useAccount, useStockVisible, useWholesalePrice } from "@/store/account";
+import { useAccount, useStaffPrices, useStockVisible, useWholesalePrice } from "@/store/account";
 import {
   lineLimit,
   NO_MORE_STOCK,
@@ -193,6 +193,7 @@ export function ProductPurchase({
   const priced = hasPrice(variant.price);
   const wholesale = useWholesalePrice(variant.key);
   const signedIn = useAccount((state) => state.status === "customer");
+  const staff = useStaffPrices();
   const stockVisible = useStockVisible();
 
   /*
@@ -217,7 +218,7 @@ export function ProductPurchase({
     if (qtyAtStock) setNoMoreShown(true);
     else setQty(Math.min(maxQty, orderQty + 1));
   };
-  const choosingQty = !hydrated || inCart === 0;
+  const choosingQty = staff || !hydrated || inCart === 0;
   const gallery = variant.images;
 
   // Активное фото сбрасывается, когда сменился набор фотографий: после
@@ -658,6 +659,7 @@ export function ProductPurchase({
                 disabled={!variant.inStock}
                 qty={orderQty}
                 item={cartItem}
+                currencySymbol={currencySymbol}
               />
             </div>
             {noMore && (
@@ -666,7 +668,7 @@ export function ProductPurchase({
               </p>
             )}
     
-            {signedIn && (
+            {signedIn && !staff && (
               <div className="mb-6">
                 <QuickOrder
                   orderEndpoint={orderEndpoint}
@@ -761,7 +763,7 @@ export function ProductPurchase({
                 Выбрать вариант
               </button>
             ) : (
-              <AddToCartButton className="btn-primary flex-1 py-2.5 text-sm" qty={orderQty} item={cartItem} />
+              <AddToCartButton className="btn-primary flex-1 py-2.5 text-sm" qty={orderQty} item={cartItem} currencySymbol={currencySymbol} />
             )}
           </div>
         </div>
