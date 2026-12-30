@@ -3,6 +3,8 @@ import { WRITE_FROM_TITLE } from "./ai-import";
 import { fetchCarImages, getProductCars, setProductCars } from "./cars";
 import { bodyName, carForTitle } from "./car-body";
 import { getGenerationInfo, type GenerationInfo } from "./car-photos";
+import { withMissingSpecs } from "./category-defaults";
+import { getCategoryRaw } from "./category-store";
 import { getCategoryById, invalidateCatalog } from "./catalog";
 import { bumpCatalogVersion, getDb } from "./db";
 import { exclusive } from "./frame-lock";
@@ -139,18 +141,19 @@ export function createFrameProduct(
     if (titleTaken(title)) title = `${title} тип ${type}`;
 
     const productId = freeIdentity(title, `${type}-${generationId}`);
+    const defaults = getCategoryRaw(categoryId)?.defaults;
     const product = await relinkInput({
       id: productId,
       slug: productId,
       categoryId,
       title,
-      brand: typeBrand(group),
+      brand: defaults?.brand ?? typeBrand(group),
       price: 0,
       inStock: false,
-      unit: UNIT,
+      unit: defaults?.unit ?? UNIT,
       sku: newFrameSku(group.storageCode, type),
       images: [],
-      specs: stripSupplierSpecs(group.specs),
+      specs: withMissingSpecs(stripSupplierSpecs(group.specs), defaults?.specs).filter((spec) => spec.value),
       optionGroups: [],
       ...(group.storageCode ? { storageCode: group.storageCode } : {}),
     });

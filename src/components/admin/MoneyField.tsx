@@ -36,6 +36,7 @@ interface MoneyFieldProps {
   rounding: Rounding;
   currencySymbol: string;
   placeholder?: string;
+  defaultCurrency?: Currency;
   onChange: (value: number | null, source: MoneySource | null) => void;
 }
 
@@ -47,9 +48,10 @@ export function MoneyField({
   rounding,
   currencySymbol,
   placeholder = "не указана",
+  defaultCurrency = "BYN",
   onChange,
 }: MoneyFieldProps) {
-  const [currency, setCurrency] = useState<Currency>(source?.currency ?? "BYN");
+  const [currency, setCurrency] = useState<Currency>(source?.currency ?? (value === null ? defaultCurrency : "BYN"));
   const [amount, setAmount] = useState<number | null>(source?.amount ?? null);
   const [rates, setRates] = useState<CurrencyRates | null>(null);
   const [ratesFailed, setRatesFailed] = useState(false);

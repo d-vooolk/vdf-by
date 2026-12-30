@@ -6,6 +6,7 @@ import { useState, useTransition, type ReactNode } from "react";
 
 import { deleteCategoryAction, saveCategoryAction } from "@/app/admin/category-actions";
 import { FaqTool, RewriteTool, type AiSettings } from "@/components/admin/AiTools";
+import { CategoryDefaultsEditor } from "@/components/admin/CategoryDefaultsEditor";
 import { cleanCollections, CollectionsEditor } from "@/components/admin/CollectionsEditor";
 import { cleanFaq, FaqEditor } from "@/components/admin/FaqEditor";
 import { ImagePicker } from "@/components/admin/ImagePicker";
@@ -17,8 +18,9 @@ import {
   SlugField,
 } from "@/components/admin/form-parts";
 import { SpinnerIcon, TrashIcon } from "@/components/icons";
+import { cleanDefaults } from "@/lib/category-defaults";
 import { pluralize } from "@/lib/format";
-import type { Category } from "@/lib/schema";
+import type { Category, CategoryDefaults } from "@/lib/schema";
 import { toSlug } from "@/lib/slug.mjs";
 
 /** Раздел каталога: название, адрес, тексты и картинка на плитке. */
@@ -39,7 +41,10 @@ interface CategoryFormProps {
     parentId: string | null;
     count: number;
     children: number;
+    defaults: CategoryDefaults | null;
   }>;
+  brands: string[];
+  currencySymbol: string;
   ai: AiSettings;
   productTitles: string[];
   carTexts?: ReactNode;
@@ -51,6 +56,8 @@ export function CategoryForm({
   thumbs,
   productCount,
   categories,
+  brands,
+  currencySymbol,
   ai,
   productTitles,
   carTexts,
@@ -101,6 +108,11 @@ export function CategoryForm({
 
   const patch = (changes: Partial<Category>) => {
     setDraft((current) => ({ ...current, ...changes }));
+    setSaved(false);
+  };
+
+  const patchDefaults = (changes: CategoryDefaults) => {
+    setDraft((current) => ({ ...current, defaults: { ...current.defaults, ...changes } }));
     setSaved(false);
   };
 
@@ -325,6 +337,25 @@ export function CategoryForm({
             </span>
           </label>
         )}
+      </Section>
+
+      <Section
+        title="Значения для новых товаров"
+        note={
+          draft.parentId
+            ? "Подставятся в форму, когда вы создаёте товар в этом разделе; в самом товаре их можно поправить. Не заданное здесь берётся из родительского раздела. Уже созданные товары меняет только кнопка «Переписать у всех»."
+            : "Подставятся в форму, когда вы создаёте товар в этом разделе или его подразделах; в самом товаре их можно поправить. Уже созданные товары меняет только кнопка «Переписать у всех»."
+        }
+      >
+        <CategoryDefaultsEditor
+          value={draft.defaults ?? {}}
+          onPatch={patchDefaults}
+          categoryId={previousId}
+          parent={categories.find((entry) => entry.id === draft.parentId)}
+          categories={categories}
+          brands={brands}
+          currencySymbol={currencySymbol}
+        />
       </Section>
 
       <Section
@@ -609,6 +640,7 @@ function clean(category: Category): Category {
     seoDescription: trimmed(category.seoDescription),
     image: trimmed(category.image),
     faq: cleanFaq(category.faq),
+    defaults: cleanDefaults(category.defaults),
     collections: category.parentId ? undefined : cleanCollections(category.collections),
   };
 }

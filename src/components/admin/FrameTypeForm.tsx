@@ -8,6 +8,7 @@ import { NumberInput } from "@/components/admin/form-parts";
 import { MoneyField } from "@/components/admin/MoneyField";
 import { AlertIcon, CheckIcon } from "@/components/icons";
 import type { FrameTypeValues } from "@/lib/frame-types";
+import type { CategoryDefaults } from "@/lib/schema";
 
 export function FrameTypeForm({
   categoryId,
@@ -15,12 +16,14 @@ export function FrameTypeForm({
   initial,
   count,
   currencySymbol,
+  defaultCurrency,
 }: {
   categoryId: string;
   type: string;
   initial: FrameTypeValues;
   count: number;
   currencySymbol: string;
+  defaultCurrency?: CategoryDefaults["currency"];
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -60,6 +63,7 @@ export function FrameTypeForm({
           source={values.costSource}
           rounding="kopeck"
           currencySymbol={currencySymbol}
+          defaultCurrency={defaultCurrency}
           onChange={(costPrice, costSource) => patch({ costPrice, costSource })}
         />
         <MoneyField
@@ -68,6 +72,7 @@ export function FrameTypeForm({
           source={values.priceSource}
           rounding="ruble"
           currencySymbol={currencySymbol}
+          defaultCurrency={defaultCurrency}
           onChange={(price, priceSource) => patch({ price, priceSource })}
         />
         <MoneyField
@@ -76,6 +81,7 @@ export function FrameTypeForm({
           source={values.wholesaleSource}
           rounding="ruble"
           currencySymbol={currencySymbol}
+          defaultCurrency={defaultCurrency}
           onChange={(wholesalePrice, wholesaleSource) => patch({ wholesalePrice, wholesaleSource })}
         />
         <label className="block">

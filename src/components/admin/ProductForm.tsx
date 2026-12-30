@@ -29,6 +29,12 @@ import {
 } from "@/components/admin/form-parts";
 import { CheckIcon, CopyIcon, PencilIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import type { ProductCar } from "@/lib/car-types";
+import {
+  effectiveDefaults,
+  withMissingSpecs,
+  withSwitchedDefaults,
+  type CategoryWithDefaults,
+} from "@/lib/category-defaults";
 import { formatPrice, pluralize } from "@/lib/format";
 import type { Product } from "@/lib/schema";
 import { withSidesFollowingBase } from "@/lib/side-options";
@@ -37,7 +43,7 @@ import { productSkuBase } from "@/lib/sku";
 import { DESCRIPTION_LIMIT, productSnippet, TITLE_LIMIT } from "@/lib/snippet";
 import { toSlug } from "@/lib/slug.mjs";
 import { optionStockTotal, stockedByQty } from "@/lib/variant";
-import { LockedField, SpecsEditor, Margin } from "./product-form-parts";
+import { LockedField, SpecsEditor, Margin, UnitPicker } from "./product-form-parts";
 
 /**
  * Карточка товара.
@@ -55,7 +61,7 @@ interface ProductFormProps {
   /** Существующий товар или заготовка нового. */
   product: Product;
   /** Список уже в порядке дерева: родитель, следом его подразделы. */
-  categories: Array<CategoryChoice & { carFitment: boolean }>;
+  categories: Array<CategoryChoice & CategoryWithDefaults & { carFitment: boolean }>;
   /** Бренды, которые уже есть в каталоге — для подсказки в поле бренда. */
   brands: string[];
   /**
@@ -77,8 +83,6 @@ interface ProductFormProps {
   splitModels?: SplitModel[];
 }
 
-const UNITS = ["комплект", "шт."];
-
 export function ProductForm({
   product: initial,
   categories,
@@ -96,9 +100,14 @@ export function ProductForm({
 }: ProductFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [draft, setDraft] = useState<Product>(() =>
-    frameType ? initial : { ...initial, sku: productSkuBase(initial.sku, initial.storageCode) },
-  );
+  const usesDefaults = !previousId && !copiedFrom;
+  const [draft, setDraft] = useState<Product>(() => {
+    if (frameType) return initial;
+    const product = { ...initial, sku: productSkuBase(initial.sku, initial.storageCode) };
+    return usesDefaults
+      ? withSwitchedDefaults(product, {}, effectiveDefaults(categories, product.categoryId))
+      : product;
+  });
   const [importedThumbs, setImportedThumbs] = useState<Record<string, string>>({});
   const [cars, setCars] = useState<ProductCar[]>(initialCars);
   const [problems, setProblems] = useState<string[]>([]);
@@ -145,6 +154,22 @@ export function ProductForm({
 
   const patch = (changes: Partial<Product>) => {
     setDraft((current) => ({ ...current, ...changes }));
+    setSaved(false);
+  };
+
+  const defaultCurrency = (usesDefaults && effectiveDefaults(categories, draft.categoryId).currency) || "BYN";
+
+  const changeCategory = (categoryId: string) => {
+    setDraft((current) => ({
+      ...(usesDefaults
+        ? withSwitchedDefaults(
+            current,
+            effectiveDefaults(categories, current.categoryId),
+            effectiveDefaults(categories, categoryId),
+          )
+        : current),
+      categoryId,
+    }));
     setSaved(false);
   };
 
@@ -219,7 +244,15 @@ export function ProductForm({
     }),
     restore: (snapshot) => patch(snapshot),
     onTitle: (title) => patch(titleChanges(title)),
-    onSpecs: (specs) => patch({ specs }),
+    onSpecs: (specs) => {
+      setDraft((current) => ({
+        ...current,
+        specs: usesDefaults
+          ? withMissingSpecs(specs, effectiveDefaults(categories, current.categoryId).specs)
+          : specs,
+      }));
+      setSaved(false);
+    },
     onDescription: (description) => patch({ description }),
     onImages: (images) => {
       setImportedThumbs((current) => ({
@@ -368,7 +401,7 @@ export function ProductForm({
           <CategoryPicker
             categories={categories}
             value={draft.categoryId}
-            onChange={(categoryId) => patch({ categoryId })}
+            onChange={changeCategory}
           />
         </div>
 
@@ -418,7 +451,9 @@ export function ProductForm({
             <LockedField label="Себестоимость" value={money(draft.costPrice)} />
           ) : (
             <MoneyField
+              key={defaultCurrency}
               label="Себестоимость"
+              defaultCurrency={defaultCurrency}
               value={draft.costPrice ?? null}
               source={draft.costSource ?? null}
               rounding="kopeck"
@@ -430,33 +465,7 @@ export function ProductForm({
             />
           )}
 
-          <div>
-            <span className="label">Единица</span>
-            <div role="radiogroup" aria-label="Единица" className="flex rounded-xl bg-brand-100 p-1">
-              {[
-                { value: "", label: "не указана" },
-                ...UNITS.map((unit) => ({ value: unit, label: unit })),
-                ...(draft.unit && !UNITS.includes(draft.unit) ? [{ value: draft.unit, label: draft.unit }] : []),
-              ].map((option) => {
-                const active = (draft.unit ?? "") === option.value;
-                return (
-                  <button
-                    key={option.value || "none"}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => patch({ unit: option.value })}
-                    className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap ${
-                      active ? "bg-white text-brand-900 shadow-sm" : "text-brand-600 hover:text-brand-900"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <span className="mt-1 block text-xs text-brand-400">Выводится как «цена за …»</span>
-          </div>
+          <UnitPicker value={draft.unit ?? ""} onChange={(unit) => patch({ unit })} />
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -464,7 +473,9 @@ export function ProductForm({
             <LockedField label="Цена розницы" value={money(draft.price > 0 ? draft.price : null)} />
           ) : (
             <MoneyField
+              key={defaultCurrency}
               label="Цена розницы"
+              defaultCurrency={defaultCurrency}
               value={draft.price > 0 ? draft.price : null}
               source={draft.priceSource ?? null}
               rounding="ruble"
@@ -491,7 +502,9 @@ export function ProductForm({
             <LockedField label="Оптовая цена" value={money(draft.wholesalePrice)} />
           ) : (
             <MoneyField
+              key={defaultCurrency}
               label="Оптовая цена"
+              defaultCurrency={defaultCurrency}
               value={draft.wholesalePrice ?? null}
               source={draft.wholesaleSource ?? null}
               rounding="ruble"

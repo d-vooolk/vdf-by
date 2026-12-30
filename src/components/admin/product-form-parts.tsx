@@ -28,6 +28,68 @@ export function LockedField({ label, value }: { label: string; value: string }) 
   );
 }
 
+const UNITS = ["комплект", "шт."];
+
+export function SegmentedChoice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div>
+      <span className="label">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-brand-100 p-1">
+        {options.map((option) => {
+          const active = value === option.value;
+          return (
+            <button
+              key={option.value || "none"}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(option.value)}
+              className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap ${
+                active ? "bg-white text-brand-900 shadow-sm" : "text-brand-600 hover:text-brand-900"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function UnitPicker({
+  value,
+  onChange,
+  emptyLabel = "не указана",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  emptyLabel?: string;
+}) {
+  const units = value && !UNITS.includes(value) ? [...UNITS, value] : UNITS;
+  return (
+    <div>
+      <SegmentedChoice
+        label="Единица"
+        value={value}
+        options={[{ value: "", label: emptyLabel }, ...units.map((unit) => ({ value: unit, label: unit }))]}
+        onChange={onChange}
+      />
+      <span className="mt-1 block text-xs text-brand-400">Выводится как «цена за …»</span>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Характеристики                                                      */
 /* ------------------------------------------------------------------ */

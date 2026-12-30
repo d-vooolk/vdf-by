@@ -6,6 +6,7 @@ import type { ProductCar } from "./car-types";
 import { parseComposerSettings, type ComposerSettings } from "./composer";
 import type { MoneySource } from "./currency";
 import { bumpCatalogVersion, FRAME_IMAGE_DIR, getDb } from "./db";
+import { getCategoryRaw } from "./category-store";
 import { frameCategories, isFrameCategory, type FrameCategory } from "./frame-category";
 import {
   buildFrameSku,
@@ -720,7 +721,12 @@ export function saveFrameTypeInfo(
 
   db.transaction(() => {
     if (previousType) ensureTypeRow(categoryId, previousType);
-    else upsertValues(categoryId, info.type, EMPTY_VALUES);
+    else {
+      upsertValues(categoryId, info.type, {
+        ...EMPTY_VALUES,
+        weight: getCategoryRaw(categoryId)?.defaults?.weight ?? null,
+      });
+    }
     db.prepare(
       `UPDATE frame_types SET type = ?, name = ?, storage_code = ?, brief = ?, specs = ?,
               title_template = ?, updated_at = ?

@@ -14,6 +14,8 @@ import {
   reorderCategories,
   saveCategory,
 } from "@/lib/category-store";
+import type { CategoryDefaultField } from "@/lib/category-defaults";
+import { overwriteCategoryDefault } from "@/lib/category-overwrite";
 import { requireAdmin } from "@/lib/auth";
 import { fail, type FormState, ok, toState } from "./form-state";
 
@@ -85,6 +87,26 @@ export async function deleteCategoryAction(
   revalidateCategory([...gone, ...promoted, ...target]);
 
   redirect("/admin/categories/");
+}
+
+export async function overwriteCategoryDefaultAction(
+  categoryId: string,
+  field: CategoryDefaultField,
+  value: unknown,
+): Promise<FormState & { updated?: number; managedByFrameType?: number }> {
+  await requireAdmin();
+
+  const result = await overwriteCategoryDefault(categoryId, field, value);
+  if (!result.ok) return fail(result.problems);
+
+  invalidateCatalog();
+  revalidateSite();
+
+  return {
+    ...(result.problems.length ? fail(result.problems) : ok()),
+    updated: result.updated,
+    managedByFrameType: result.managedByFrameType,
+  };
 }
 
 export async function reorderCategoriesAction(

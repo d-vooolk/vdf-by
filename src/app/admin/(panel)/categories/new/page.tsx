@@ -1,7 +1,8 @@
 import { CategoryForm } from "@/components/admin/CategoryForm";
 import { aiConfigured, DEFAULT_PROMPTS, getPrompts } from "@/lib/ai";
-import { getCategories } from "@/lib/catalog";
+import { getCategories, getSite } from "@/lib/catalog";
 import { listCategoriesBrief } from "@/lib/category-store";
+import { listBrands } from "@/lib/product-store";
 
 export const metadata = { title: "Новая категория" };
 
@@ -20,6 +21,8 @@ export default function NewCategoryPage() {
       thumbs={{}}
       productCount={0}
       categories={listCategoriesBrief()}
+      brands={listBrands()}
+      currencySymbol={getSite().currencySymbol}
       ai={{ ready: aiConfigured(), prompts: getPrompts(), defaults: DEFAULT_PROMPTS }}
       productTitles={[]}
     />

@@ -9,6 +9,7 @@ import { ListBackLink } from "@/components/admin/ListBackLink";
 import { carForTitle } from "@/lib/car-body";
 import { getProductCars } from "@/lib/cars";
 import { getSite } from "@/lib/catalog";
+import { getCategoryRaw } from "@/lib/category-store";
 import { formatPrice } from "@/lib/format";
 import { isFrameType, normalizeFrameType, splitFrameSku } from "@/lib/frame-sku";
 import { specsToText } from "@/lib/spec-text";
@@ -105,6 +106,7 @@ export default async function FrameTypePage({ params, searchParams }: PageProps)
         initial={initialFrameValues(group)}
         count={group.products.length}
         currencySymbol={site.currencySymbol}
+        defaultCurrency={getCategoryRaw(categoryId)?.defaults?.currency}
       />
 
       <FrameTypeComposer

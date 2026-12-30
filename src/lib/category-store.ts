@@ -6,6 +6,7 @@ import {
   categorySchema,
   parseOrThrow,
   type Category,
+  type CategoryDefaults,
   type Product,
 } from "./schema";
 import { SaveResult, describe } from "./store";
@@ -402,6 +403,7 @@ export interface CategoryBrief {
   children: number;
   carFitment: boolean;
   image: string | null;
+  defaults: CategoryDefaults | null;
 }
 
 /**
@@ -416,16 +418,22 @@ export function listCategoriesBrief(): CategoryBrief[] {
               (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS count,
               (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS children,
               COALESCE(json_extract(c.data, '$.carFitment'), 0) AS carFitment,
-              json_extract(c.data, '$.image') AS image
+              json_extract(c.data, '$.image') AS image,
+              json_extract(c.data, '$.defaults') AS defaults
          FROM categories c
         ORDER BY c.sort_order, c.name`,
     )
     .all()
     .map((row) => {
-      const entry = row as Omit<CategoryBrief, "carFitment"> & {
+      const entry = row as Omit<CategoryBrief, "carFitment" | "defaults"> & {
         carFitment: number;
+        defaults: string | null;
       };
-      return { ...entry, carFitment: Boolean(entry.carFitment) };
+      return {
+        ...entry,
+        carFitment: Boolean(entry.carFitment),
+        defaults: entry.defaults ? (JSON.parse(entry.defaults) as CategoryDefaults) : null,
+      };
     });
 
   const roots = rows.filter((row) => !row.parentId);

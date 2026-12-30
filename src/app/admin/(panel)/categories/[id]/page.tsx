@@ -7,8 +7,9 @@ import { aiConfigured, DEFAULT_PROMPTS, getPrompts } from "@/lib/ai";
 import { listCarTexts } from "@/lib/car-texts";
 import { carName, carsRoot, modelUrl } from "@/lib/car-types";
 import { getCarTree, isCarFitmentCategory } from "@/lib/cars";
-import { getProductsInCategory } from "@/lib/catalog";
+import { getProductsInCategory, getSite } from "@/lib/catalog";
 import { getCategoryRaw, listCategoriesBrief } from "@/lib/category-store";
+import { listBrands } from "@/lib/product-store";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -36,6 +37,8 @@ export default async function EditCategoryPage({ params }: PageProps) {
       thumbs={thumbsFor(category.image ? [category.image] : [])}
       productCount={count}
       categories={categories}
+      brands={listBrands()}
+      currencySymbol={getSite().currencySymbol}
       ai={{ ready: aiConfigured(), prompts: getPrompts(), defaults: DEFAULT_PROMPTS }}
       productTitles={getProductsInCategory(category.id).map((product) => product.title)}
       carTexts={

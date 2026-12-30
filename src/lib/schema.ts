@@ -145,6 +145,14 @@ export const categoryCollectionSchema = z.strictObject({
   seoDescription: z.string().optional(),
 });
 
+export const categoryDefaultsSchema = z.strictObject({
+  brand: z.string().optional(),
+  unit: z.string().optional(),
+  currency: z.enum(["BYN", "RUB", "USD"]).optional(),
+  weight: z.number().positive().optional(),
+  specs: z.array(z.strictObject({ name: z.string().min(1), value: z.string() })).optional(),
+});
+
 export const categorySchema = z.strictObject({
   _comment: z.string().optional(),
   id,
@@ -171,6 +179,7 @@ export const categorySchema = z.strictObject({
   seoDescription: z.string().optional(),
   image: imagePath.optional(),
   collections: z.array(categoryCollectionSchema).optional(),
+  defaults: categoryDefaultsSchema.optional(),
 });
 
 const tariffBandSchema = z.strictObject({
@@ -271,6 +280,7 @@ export type OptionGroup = z.infer<typeof optionGroupSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type ProductVideo = z.infer<typeof videoSchema>;
 export type Category = z.infer<typeof categorySchema>;
+export type CategoryDefaults = z.infer<typeof categoryDefaultsSchema>;
 export type CategoryCollection = z.infer<typeof categoryCollectionSchema>;
 export type Site = z.infer<typeof siteSchema>;
 export type DeliveryMethod = z.infer<typeof deliveryMethodSchema>;
