@@ -37,7 +37,7 @@ export default async function ServiceRequestsPage({ searchParams }: PageProps) {
         <h1 className="text-xl font-semibold text-brand-900">Заявки на установку</h1>
         <p className="mt-1 text-sm text-brand-500">
           Заявки «Рассчитать установку» со страниц товаров и со страницы «Установка». Каждая
-          дублируется в Telegram.
+          сразу попадает в «Заявки» CRM с пометкой VDF и дублируется в Telegram.
         </p>
       </div>
 
@@ -92,6 +92,7 @@ export default async function ServiceRequestsPage({ searchParams }: PageProps) {
                 <p className="text-xs text-brand-400">
                   {date(request.createdAt)}
                   {request.telegramSent ? "" : " · не ушла в Telegram"}
+                  {request.crmPending ? " · ждёт отправки в CRM" : ""}
                 </p>
               </div>
               <ServiceRequestToggle id={request.id} done={request.done} />

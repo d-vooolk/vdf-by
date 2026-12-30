@@ -9,9 +9,10 @@ import {
   parseFaq,
   promptFor,
 } from "@/lib/ai";
-import { extractDonorContent, WRITE_FROM_TITLE } from "@/lib/ai-import";
+import { extractDonorContent, WITHOUT_SIDE, WRITE_FROM_TITLE } from "@/lib/ai-import";
 import { downloadDonorImages, type DonorImagesResult } from "@/lib/donor-images";
 import { DonorPageError, fetchDonorPage } from "@/lib/donor-page";
+import { optionsWithoutSide, specsWithoutSide, titleWithoutSide, withoutSide } from "@/lib/product-side";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   const folder = text(input.folder) || "misc/new";
   const categoryName = text(input.categoryName) || undefined;
   const brand = text(input.brand) || undefined;
-  const options = Array.isArray(input.options) ? input.options.map(text).filter(Boolean) : [];
+  const options = Array.isArray(input.options) ? optionsWithoutSide(input.options.map(text).filter(Boolean)) : [];
   const existingFaq = Array.isArray(input.faq)
     ? input.faq.map((item) => ({
         q: text((item as { q?: unknown })?.q),
@@ -77,7 +78,8 @@ export async function POST(request: Request) {
       try {
         send({ stage: "fetch" });
         const page = await fetchDonorPage(url);
-        send({ title: page.title });
+        const title = titleWithoutSide(page.title);
+        send({ title });
         if (withPhotos) {
           photos = downloadDonorImages(page.images, folder, page.url).catch((error) => ({
             images: [],
@@ -87,19 +89,20 @@ export async function POST(request: Request) {
 
         send({ stage: "extract" });
         const content = await extractDonorContent(page);
-        send({ specs: content.specs });
+        const specs = specsWithoutSide(content.specs);
+        send({ specs });
 
         const fromTitle = !content.description;
         send({ stage: "rewrite", fromTitle });
         const product = {
-          title: page.title,
-          description: content.description,
+          title,
+          description: withoutSide(content.description),
           categoryName,
           brand,
-          specs: content.specs,
+          specs,
           options,
         };
-        const rewritePrompt = promptFor("rewrite", undefined) + (fromTitle ? WRITE_FROM_TITLE : "");
+        const rewritePrompt = promptFor("rewrite", undefined) + (fromTitle ? WRITE_FROM_TITLE : "") + WITHOUT_SIDE;
         let draft = "";
         for await (const piece of completeStream(
           rewritePrompt,
@@ -116,7 +119,7 @@ export async function POST(request: Request) {
         send({ stage: "faq" });
         try {
           const answer = await complete(
-            promptFor("faq", undefined),
+            promptFor("faq", undefined) + WITHOUT_SIDE,
             describeProduct({ ...product, description, faq: existingFaq }, true),
             "faq",
           );

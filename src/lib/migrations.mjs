@@ -885,6 +885,10 @@ export const MIGRATIONS = [
     CREATE UNIQUE INDEX orders_by_request ON orders(request_id);
   `,
   estimateCountryDelivery,
+  `
+    ALTER TABLE service_requests ADD COLUMN crm_pending INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE service_requests ADD COLUMN crm_error TEXT;
+  `,
 ];
 
 const FRAME_TYPE = /^\d[0-9A-Z]{0,9}$/;

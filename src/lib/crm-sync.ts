@@ -6,6 +6,12 @@ import { getDb } from "./db";
 import { env } from "./env.mjs";
 import { isLiteMode } from "./lite-mode";
 import type { OrderItem } from "./order-types";
+import {
+  markServiceRequestCrmFailed,
+  markServiceRequestInCrm,
+  pendingCrmRequests,
+  type ServiceRequest,
+} from "./service";
 
 const SEND_LIMIT = 50;
 const TIMEOUT_MS = 10_000;
@@ -45,6 +51,8 @@ export interface CrmSyncReport {
   sent: number;
   failed: number;
   left: number;
+  requestsSent: number;
+  requestsFailed: number;
   payments: number | null;
   paymentsError: string | null;
 }
@@ -223,12 +231,78 @@ async function flushCapital(config: { url: string; key: string }): Promise<void>
   }
 }
 
+async function sendServiceRequest(
+  config: { url: string; key: string },
+  request: ServiceRequest,
+): Promise<void> {
+  const message = [
+    request.productTitle && `Товар: ${request.productTitle}`,
+    request.car && `Авто: ${request.car}`,
+    request.comment && `Комментарий: ${request.comment}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const response = await fetch(`${config.url}/api/integrations/vdf/leads`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-integration-key": config.key },
+    body: JSON.stringify({
+      requestId: request.id,
+      name: request.name,
+      phone: request.phone,
+      ...(message ? { message } : {}),
+      ...(request.productUrl ? { page: `https://vdf.by${request.productUrl}` } : {}),
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    const body = (await response.text().catch(() => "")).slice(0, ERROR_LENGTH);
+    throw new Error(`CRM ответила ${response.status}${body ? `: ${body}` : ""}`);
+  }
+}
+
+async function flushServiceRequests(): Promise<{ sent: number; failed: number }> {
+  const config = isLiteMode() ? null : crmConfig();
+  const result = { sent: 0, failed: 0 };
+  if (!config) return result;
+  for (const request of pendingCrmRequests(SEND_LIMIT)) {
+    try {
+      await sendServiceRequest(config, request);
+      markServiceRequestInCrm(request.id);
+      result.sent += 1;
+    } catch (error) {
+      const message = (error instanceof Error ? error.message : String(error)).slice(0, ERROR_LENGTH);
+      markServiceRequestCrmFailed(request.id, message);
+      console.error(`[service] CRM не приняла заявку №${request.id}: ${message}`);
+      result.failed += 1;
+    }
+  }
+  return result;
+}
+
+let requestsQueue: Promise<unknown> = Promise.resolve();
+
+export function sendServiceRequestsToCrm(): Promise<{ sent: number; failed: number }> {
+  const next = requestsQueue.then(flushServiceRequests);
+  requestsQueue = next.catch(() => undefined);
+  return next;
+}
+
 async function exchangeWithCrm(): Promise<CrmSyncReport> {
   const config = isLiteMode() ? null : crmConfig();
   if (!config) {
-    return { configured: false, sent: 0, failed: 0, left: queuedCount(), payments: null, paymentsError: null };
+    return {
+      configured: false,
+      sent: 0,
+      failed: 0,
+      left: queuedCount(),
+      requestsSent: 0,
+      requestsFailed: 0,
+      payments: null,
+      paymentsError: null,
+    };
   }
 
+  const requests = await sendServiceRequestsToCrm();
   const rows = getDb()
     .prepare("SELECT * FROM crm_outbox ORDER BY queued_at LIMIT ?")
     .all(SEND_LIMIT) as OutboxRow[];
@@ -246,7 +320,15 @@ async function exchangeWithCrm(): Promise<CrmSyncReport> {
     }
   }
   await flushCapital(config);
-  return { configured: true, sent, failed, left: queuedCount(), ...(await syncPayments(config)) };
+  return {
+    configured: true,
+    sent,
+    failed,
+    left: queuedCount(),
+    requestsSent: requests.sent,
+    requestsFailed: requests.failed,
+    ...(await syncPayments(config)),
+  };
 }
 
 let running: Promise<CrmSyncReport> | null = null;

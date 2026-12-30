@@ -1,3 +1,6 @@
+import { after } from "next/server";
+
+import { sendServiceRequestsToCrm } from "@/lib/crm-sync";
 import { getProductRaw } from "@/lib/product-store";
 import { clientIp } from "@/lib/client-ip";
 import { isLimited, recordHit } from "@/lib/rate-limit";
@@ -50,6 +53,8 @@ export async function POST(request: Request) {
     productUrl,
     ip,
   });
+
+  after(sendServiceRequestsToCrm);
 
   const normalized = normalizePhone(phone);
   const lines = [

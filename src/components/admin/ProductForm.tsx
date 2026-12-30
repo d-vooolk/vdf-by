@@ -10,6 +10,7 @@ import { ListBackLink } from "@/components/admin/ListBackLink";
 import { CarFitmentEditor } from "@/components/admin/CarFitmentEditor";
 import { CategoryPicker, type CategoryChoice } from "@/components/admin/CategoryPicker";
 import { ComposerDialog } from "@/components/admin/ComposerDialog";
+import type { ComposedImage } from "@/components/admin/ImageComposer";
 import { ProductTwinsPanel } from "@/components/admin/ProductTwinsPanel";
 import type { SplitModel } from "@/lib/product-split";
 import type { TwinBrief } from "@/lib/product-twins";
@@ -106,6 +107,7 @@ export function ProductForm({
   const [skuPending, setSkuPending] = useState(false);
   const [uploads, setUploads] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composed, setComposed] = useState<ComposedImage | null>(null);
   const [applyTwins, setApplyTwins] = useState(true);
   const trackUpload = useCallback(
     (delta: number) => setUploads((count) => count + delta),
@@ -352,7 +354,7 @@ export function ProductForm({
 
       <Section
         title="Сгенерировать по ссылке"
-        note="Вставьте ссылку на товар с другого сайта: название возьмётся как есть, описание перепишется, характеристики перенесутся, вопросы-ответы составятся по новому описанию. Остальное заполните сами."
+        note="Вставьте ссылку на товар с другого сайта: название возьмётся без указания стороны (левое, правое), описание перепишется, характеристики перенесутся, вопросы-ответы составятся по новому описанию. Остальное заполните сами."
       >
         <ImportFromUrl ready={ai.ready} target={importTarget} />
       </Section>
@@ -649,7 +651,14 @@ export function ProductForm({
         />
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-secondary" onClick={() => setComposerOpen(true)}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setComposed(null);
+              setComposerOpen(true);
+            }}
+          >
             Сделать картинку с автомобилем
           </button>
           {optionImageCount > 0 && (
@@ -678,8 +687,21 @@ export function ProductForm({
                 images: current.images.includes(image.path) ? current.images : [...current.images, image.path],
               }));
               setSaved(false);
+              setComposed(image);
+              setComposerOpen(false);
             }}
           />
+        )}
+
+        {composed && !saved && draft.images.includes(composed.path) && (
+          <p className="text-sm text-emerald-700" role="status">
+            Картинка добавлена в галерею товара. Не забудьте сохранить товар.
+            {composed.twins?.map((twin) => (
+              <span key={twin.id} className={`block ${twin.ok ? "" : "text-red-700"}`}>
+                {twin.title}: {twin.ok ? `добавлена картинка с ${twin.message}` : twin.message}
+              </span>
+            ))}
+          </p>
         )}
 
         <VideoPicker
