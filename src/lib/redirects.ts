@@ -74,6 +74,12 @@ export function forgetRedirectsTo(path: string): void {
   getDb().prepare("DELETE FROM redirects WHERE to_path = ?").run(target);
 }
 
+export function forgetRedirectFrom(path: string): void {
+  const source = normalize(path);
+  if (!source) return;
+  getDb().prepare("DELETE FROM redirects WHERE from_path = ?").run(source);
+}
+
 /** Куда уехала страница с этого адреса. null — никуда, это честный 404. */
 export function findRedirect(path: string): string | null {
   const source = normalize(path);

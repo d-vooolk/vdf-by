@@ -25,6 +25,7 @@ import {
   NumberInput,
   Problems,
   Section,
+  SlugField,
   Suggest,
 } from "@/components/admin/form-parts";
 import { CheckIcon, CopyIcon, PencilIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
@@ -150,6 +151,7 @@ export function ProductForm({
     value !== null && value !== undefined && value > 0 ? formatPrice(value, currencySymbol) : "—";
 
   const [skuEditing, setSkuEditing] = useState(false);
+  const [identityTouched, setIdentityTouched] = useState({ slug: false, id: false });
   const [videoBatch, setVideoBatch] = useState<VideoBatch | null>(null);
 
   const patch = (changes: Partial<Product>) => {
@@ -218,8 +220,19 @@ export function ProductForm({
     faq: draft.faq ?? [],
   };
 
-  const titleChanges = (title: string): Partial<Product> =>
-    creating ? { title, slug: toSlug(title), id: toSlug(title) } : { title };
+  const titleChanges = (title: string): Partial<Product> => ({
+    title,
+    ...(creating && !identityTouched.slug ? { slug: toSlug(title) } : {}),
+    ...(creating && !identityTouched.id ? { id: toSlug(title) } : {}),
+  });
+
+  const slugFromTitle = toSlug(draft.title);
+  const slugLeftBehind =
+    !creating &&
+    draft.title.trim() !== initial.title.trim() &&
+    draft.slug === initial.slug &&
+    slugFromTitle !== "" &&
+    slugFromTitle !== draft.slug;
 
   type ImportSnapshot = Pick<
     Product,
@@ -303,7 +316,7 @@ export function ProductForm({
       // подвал формы, не понимая, сохранилось ли.
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (creating) {
-        router.push(`/admin/products/${draft.id}/`);
+        router.push(`/admin/products/${result.id ?? draft.id}/`);
       } else {
         router.refresh();
       }
@@ -418,6 +431,22 @@ export function ProductForm({
           />
           <span className="tnum mt-1 block truncate text-xs text-brand-400">/product/{draft.slug || "…"}/</span>
         </Field>
+
+        {slugLeftBehind && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span className="min-w-0 flex-1">
+              Название изменилось, а адрес остался прежним. Если товар теперь другой, например исправлена
+              модель машины, обновите и адрес: со старого встанет переадресация.
+            </span>
+            <button
+              type="button"
+              onClick={() => patch({ slug: slugFromTitle })}
+              className="btn-secondary py-1.5 text-xs"
+            >
+              Обновить адрес
+            </button>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
@@ -890,6 +919,44 @@ export function ProductForm({
           )}
         </div>
       </Section>
+
+      <details className="card">
+        <summary className="cursor-pointer px-4 py-4 text-sm font-bold text-brand-900 sm:px-5">
+          Адрес и код
+        </summary>
+        <div className="grid items-start gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-5 sm:pb-5">
+          <SlugField
+            label="Адрес (slug)"
+            value={draft.slug}
+            fromName={slugFromTitle}
+            saved={creating ? undefined : initial.slug}
+            preview={(slug) => `/product/${slug || "…"}/`}
+            onChange={(slug) => {
+              setIdentityTouched((current) => ({ ...current, slug: true }));
+              patch({ slug: toSlug(slug) });
+            }}
+          />
+          <Field
+            label="Код (id)"
+            required
+            hint={
+              creating
+                ? "Внутренний, покупателю не виден. Если занят, к нему добавится номер"
+                : "Не меняется: по нему товар связан с заказами и корзинами. Созданию других товаров не мешает"
+            }
+          >
+            <input
+              value={draft.id}
+              onChange={(event) => {
+                setIdentityTouched((current) => ({ ...current, id: true }));
+                patch({ id: toSlug(event.target.value) });
+              }}
+              disabled={!creating}
+              className="field disabled:bg-brand-50 disabled:text-brand-400"
+            />
+          </Field>
+        </div>
+      </details>
 
       {/* ------------------------ Панель снизу ----------------------- */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-brand-100 bg-white/95 backdrop-blur">

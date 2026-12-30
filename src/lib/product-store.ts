@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { bumpCatalogVersion, getDb } from "./db";
-import { forgetRedirectsTo, rememberRedirect } from "./redirects";
+import { forgetRedirectFrom, forgetRedirectsTo, rememberRedirect } from "./redirects";
 import { searchProducts } from "./search";
 import { buildSearchIndex } from "./search-index";
 import { deepTrim } from "./text";
@@ -136,6 +136,7 @@ export function saveProduct(input: unknown, previousId?: string): SaveResult {
   if (before && before.slug !== product.slug) {
     rememberRedirect(`/product/${before.slug}/`, `/product/${product.slug}/`);
   }
+  if (!before) forgetRedirectFrom(`/product/${product.slug}/`);
 
   bumpCatalogVersion();
   return { ok: true };

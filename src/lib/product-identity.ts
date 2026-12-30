@@ -16,3 +16,13 @@ export function freeIdentity(title: string, article: string): string {
   }
   throw new Error(`Не удалось подобрать свободный адрес для «${title}»`);
 }
+
+export function freeProductId(id: string): string {
+  const query = getDb().prepare("SELECT 1 FROM products WHERE id = ?");
+  if (!query.get(id)) return id;
+  for (let index = 2; index < 1000; index += 1) {
+    const candidate = `${id.slice(0, 74).replace(/-+$/, "")}-${index}`;
+    if (!query.get(candidate)) return candidate;
+  }
+  return id;
+}

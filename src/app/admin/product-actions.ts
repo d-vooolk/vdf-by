@@ -28,6 +28,7 @@ import {
   PRODUCTS_VIEW_COOKIE,
 } from "@/lib/admin-prefs";
 import { isFrameCategory, rememberVdfArticle } from "@/lib/frame-types";
+import { freeProductId } from "@/lib/product-identity";
 import { buildProductSku, productSkuBase } from "@/lib/sku";
 import { frameMembershipOf, setFrameMembership } from "@/lib/frame-membership";
 import type { Product } from "@/lib/schema";
@@ -43,6 +44,10 @@ import { fail, type FormState, ok, toState } from "./form-state";
 /* ------------------------------------------------------------------ */
 /* Товары                                                              */
 /* ------------------------------------------------------------------ */
+
+export interface SaveProductState extends FormState {
+  id?: string;
+}
 
 const FRAME_FIELDS = [
   "price",
@@ -74,13 +79,19 @@ function withComposedSku(input: unknown): Record<string, unknown> {
   return next;
 }
 
+function withFreeId(input: unknown): unknown {
+  const id = (input as { id?: unknown } | null)?.id;
+  return typeof id === "string" && id ? { ...(input as object), id: freeProductId(id) } : input;
+}
+
 export async function saveProductAction(
-  input: unknown,
+  submitted: unknown,
   previousId?: string,
   carIds: string[] = [],
   applyTwins = false,
-): Promise<FormState> {
+): Promise<SaveProductState> {
   await requireAdmin();
+  const input = previousId ? submitted : withFreeId(submitted);
 
   // Адреса, по которым товар был доступен до правки: если поменяли slug или
   // перенесли в другой раздел, старые страницы тоже надо пересобрать.
@@ -145,7 +156,7 @@ export async function saveProductAction(
   if (twins.problems.length) {
     return fail(["Товар сохранён, но связанные товары не обновились:", ...twins.problems]);
   }
-  return ok();
+  return { ...ok(), id: product.id };
 }
 
 /**
